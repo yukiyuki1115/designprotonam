@@ -966,6 +966,10 @@ const LAMP_PEAK = 100;
 let LAMP_BASE = 25;
 try { const v = localStorage.getItem('ajar-lamp-base'); if (v !== null && +v >= 5 && +v <= 100) LAMP_BASE = +v; } catch (e) {}
 const lampBase = () => LAMP_BASE;
+// 기본 음악 (2026-12-15 교체): 앨범 'Metaphorical Music'.
+//   예전 기본 플레이리스트가 이 기기에 저장돼 있어도 새 기본으로 바꿔요. 사람이 직접 넣은 다른 주소나 ?spotify= 주소는 그대로 둬요.
+const NEW_SP = 'https://open.spotify.com/album/0j7bgcyO7uKQtgpYwbbi7Q';
+if (!new URLSearchParams(location.search).get('spotify') && savedSp === DEFAULT_SP) { $('#spUrl').value = NEW_SP; setSpotify(NEW_SP); }
 // 생각 시간: 세션 시작 10초 뒤 한 줄 쓰기 창을 띄워요 (원래 규칙보다 먼저)
 (function thinkSoon() { requestAnimationFrame(thinkSoon); if (mode === 'session' && !thinkShown && sessT >= 10) showThink(); })();
 const G = { kind: '', st: null, cfg: null, d: null, net: false, err: '', hist: [], marks: [], puffs: [], sent: null, retryAt: 0, testUntil: 0, cfgHold: 0 };
