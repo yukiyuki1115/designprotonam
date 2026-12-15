@@ -960,7 +960,13 @@ requestAnimationFrame(frame);
 //   화면에 쓰는 센서값(10 → 90 → 20~30)은 그대로 가상 곡선이고, 실제 값은 시연 패널의 "실제 센서 · 조명"에서 봐요.
 (() => {
 if (DEMO) return;
-const LAMP_BASE = 40, LAMP_PEAK = 100;   // 세션 중 밝기: 화면 숫자 20~30일 때 약 40%, 90일 때 100% (2026-12-15 사용자 선택)
+// 세션 중 밝기: 연기 인식 순간 = 최대 밝기, 평소(화면 숫자 20~30) = 최대의 절반.
+//   최대 밝기는 센서 패널 슬라이더로 바꾸고 이 기기에 저장돼요. 기본 60% (2026-12-15 "너무 밝다" → 100에서 낮춤)
+let LAMP_PEAK = 60;
+try { const v = +localStorage.getItem('ajar-lamp-max'); if (v >= 10 && v <= 100) LAMP_PEAK = v; } catch (e) {}
+const lampBase = () => Math.round(LAMP_PEAK * .5);
+// 생각 시간: 세션 시작 10초 뒤 한 줄 쓰기 창을 띄워요 (원래 규칙보다 먼저)
+(function thinkSoon() { requestAnimationFrame(thinkSoon); if (mode === 'session' && !thinkShown && sessT >= 10) showThink(); })();
 const G = { kind: '', st: null, cfg: null, d: null, net: false, err: '', hist: [], marks: [], puffs: [], sent: null, retryAt: 0, testUntil: 0, cfgHold: 0 };
 const hms = t => new Date(t).toTimeString().slice(0, 8);
 let tx = () => Promise.resolve(false);   // 아두이노로 한 줄 보내기 (방식마다 다름)
@@ -1100,8 +1106,10 @@ function buildUI() {
     <div class="line"><span class="help">문턱 (기준보다)</span><input type="range" id="lvOn" min="10" max="400" step="5" value="60"><output id="lvOnO">60</output></div>
     <div class="line"><span class="help">다시 인식 (최저점보다)</span><input type="range" id="lvRe" min="5" max="300" step="5" value="30"><output id="lvReO">30</output></div>
     <p class="help">연기를 불어 보며 "상승"이 얼마나 오르는지 보고, 문턱을 그보다 조금 낮게 맞춰요. 바꾸면 아두이노에 저장돼요.</p>
+    <div class="line"><span class="help">조명 최대 밝기 (인식 순간)</span><input type="range" id="lvMax" min="10" max="100" step="5" value="${LAMP_PEAK}"><output id="lvMaxO">${LAMP_PEAK}%</output></div>
+    <p class="help">평소 세션 밝기는 이 값의 절반이에요. 이 기기에 저장돼요.</p>
     <div class="lv-num"><div><small>조명 명령</small><b id="lvCmd">–</b></div><div><small>조명 실제 출력</small><b id="lvLamp">–</b></div></div>
-    <div class="btns"><button id="lvTest">조명 3초 켜 보기</button><button id="lvRebase">기준 다시 잡기</button><button id="lvX" hidden>가짜 연기</button></div>
+    <div class="btns"><button id="lvTest">최대 밝기 3초 켜 보기</button><button id="lvRebase">기준 다시 잡기</button><button id="lvX" hidden>가짜 연기</button></div>
     <label>인식 기록</label>
     <ol class="lv-log" id="lvLog"></ol>
   </div>`);
@@ -1117,6 +1125,7 @@ function buildUI() {
     $('#lvOnO').textContent = onI.value; $('#lvReO').textContent = reI.value; G.cfgHold = performance.now() + 1500;
     clearTimeout(cfgT); cfgT = setTimeout(() => tx(`C${onI.value},${reI.value}`).catch(() => {}), 350);
   };
+  $('#lvMax').oninput = e => { LAMP_PEAK = +e.target.value; $('#lvMaxO').textContent = LAMP_PEAK + '%'; try { localStorage.setItem('ajar-lamp-max', LAMP_PEAK); } catch (x) {} G.testUntil = performance.now() + 1500; };
   $('#lvTest').onclick = () => { G.testUntil = performance.now() + 3000; };
   $('#lvRebase').onclick = () => tx('B').catch(() => {});
   $('#lvX').onclick = () => tx('X').catch(() => {});
@@ -1126,7 +1135,7 @@ function buildUI() {
 const want = () => {
   if (performance.now() < G.testUntil) return LAMP_PEAK;
   if (mode !== 'session') return 0;
-  return Math.round(LAMP_BASE + (LAMP_PEAK - LAMP_BASE) * clamp((eff - .22) / (PEAK - .22)));   // eff·PEAK: 화면 센서 숫자 (0~1)
+  return Math.round(lampBase() + (LAMP_PEAK - lampBase()) * clamp((eff - .22) / (PEAK - .22)));   // eff·PEAK: 화면 센서 숫자 (0~1)
 };
 const ready = () => G.kind === 'serial' ? !!writer : G.net;
 
