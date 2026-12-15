@@ -1,0 +1,1153 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AJAR</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+  /* 문구 자리: 정해진 글이 들어오면 .slot 클래스를 지운다 */
+  .img-slot { background: var(--bg-inset); display: grid; place-items: center; font-size: var(--t-12); }
+  .small { font-size: var(--t-12); }
+  a { color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--d-state) var(--ease); }
+  a:hover, a:focus-visible { background-size: 100% 1px; }
+
+  /* 상단 바: 항상 보인다 */
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; gap: var(--s-2); padding: 12px var(--s-3); background: var(--bg); font-size: var(--t-14); }
+  .bar nav { display: flex; gap: var(--s-3); }
+
+  /* 표지: 위쪽은 비우고, 로고가 화면 폭을 채운다 */
+  .hero { min-height: calc(100svh - 48px); display: flex; flex-direction: column; }
+  .hero-top { flex: 1; display: grid; place-items: center; padding: var(--s-6) var(--s-3); text-align: center; font-size: var(--t-20); }
+  .mark-wrap { padding: 0 var(--s-3); overflow: visible; /* 로고 시차로 내려가 있어도 잘리지 않게 */ margin-bottom: calc(var(--s-12) + var(--s-6)); } /* 로고를 바닥에서 144px 띄운다 (좁은 화면 96px) */
+  .mark { display: inline-block; white-space: nowrap; font-size: 28vw; font-weight: var(--w-bold); line-height: .74; letter-spacing: -0.04em; margin: 0; padding-top: .02em; transform: translateX(-.04em); }
+
+  /* 본문: 왼쪽 좁은 라벨 + 오른쪽 글 */
+  .page { max-width: 1200px; margin: 0 auto; padding: 0 var(--s-3); }
+  .sec { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--s-3); padding: var(--s-3) 0 0; }
+  .sec > .body { grid-column: 4 / span 9; min-width: 0; }
+
+  /* 장 머리줄 (레퍼런스의 쌓이는 머리줄): 02~05장 맨 위 48px. 지나온 장의 머리줄은 상단 바 아래에 48px씩 쌓인다.
+     --k = 몇 번째 머리줄인지 (02장 0, 03장 1 …). 누르면 그 장으로 간다 */
+  .pg-head, .pg-body { background: var(--bg); }
+  .pg-head { display: block; height: 48px; border-top: var(--line-w) solid var(--line); font-size: var(--t-14); }
+  .pg-head:focus-visible { outline-offset: -2px; }
+  .pg-head-in { max-width: 1200px; height: 100%; margin: 0 auto; padding: 0 var(--s-3); display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--s-3); align-items: center; }
+  .pg-head .n { grid-column: 1 / span 3; }
+  .pg-head .t { grid-column: 4 / span 6; justify-self: start; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--d-state) var(--ease); }
+  .pg-head:hover .t, .pg-head:focus-visible .t { background-size: 100% 1px; }
+
+  /* 머리줄 오른쪽 상태 칸(.s): 지금은 쓰지 않는다. 장 번호·조명 상태·기능 설명은 소개 페이지에서 뺐다 */
+  .pg-head .s { grid-column: 10 / span 3; justify-self: end; display: inline-flex; align-items: center; gap: var(--s-1); white-space: nowrap; }
+  .pg-head .s svg { width: 40px; height: 20px; display: block; stroke: currentColor; stroke-width: 1; fill: none; }
+
+  /* 장 넘김: 들어오는 장은 기울지 않고 똑바로 올라온다 (예전의 경첩처럼 들리는 기울기는 뺐다) */
+  .pg { --in: 1; --out: 0; }
+  .pg-head { position: relative; z-index: 1; }
+
+  /* 보통 스크롤(모션 줄이기): 장 상자를 풀어 머리줄이 페이지 전체에서 sticky로 쌓이게 한다 */
+  html:not(.deck) .pg { display: contents; }
+  html:not(.deck) .pg-head { position: sticky; top: calc(48px + var(--k) * 48px); z-index: 4; }
+  html:not(.deck) .pg:not(.cover):not(.last) .pg-body { padding-bottom: var(--s-12); }
+  .lead { max-width: 640px; margin: 0 0 var(--s-6); font-size: var(--t-20); line-height: 1.5; }
+  .cap { margin-top: var(--s-1); font-size: var(--t-12); }
+  /* 보충 이미지: 소개 글 아래 작은 정사각 4칸, 칸 사이 16px, 아래 사진과 24px */
+  .notes { list-style: none; margin: 0 0 var(--s-3); padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 160px)); gap: var(--s-2); }
+  .notes li { margin: 0; min-width: 0; }
+  .notes .img-slot, .notes .note-img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+  .notes .img-slot { display: grid; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+  .pair figure { margin: 0; }
+  .ph { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: var(--bg-inset); filter: grayscale(1) contrast(1.05); }
+
+  /* 끝: 지붕선 아래 빨간 면 */
+  .end { --peak: 21.2vw; --peak: calc(50vw * tan(var(--roof-angle))); margin-top: var(--s-12); background: var(--text); color: var(--bg); clip-path: polygon(0 var(--peak), 50% 0, 100% var(--peak), 100% 100%, 0 100%); padding: calc(var(--peak) + var(--s-6)) var(--s-3) var(--s-6); }
+  .end-in { max-width: 1200px; margin: 0 auto; min-height: 120px; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--s-3); row-gap: var(--s-6); align-items: end; }
+  /* 앱으로 이어지는 QR: 본문과 같은 4열에서 시작. 코드 144px 정사각 */
+  .qr { grid-column: 4 / span 6; display: flex; gap: var(--s-3); align-items: flex-end; margin: 0; }
+  .qr-code { width: 144px; height: 144px; flex: none; border: var(--line-w) solid var(--line); }
+  .qr figcaption { display: flex; flex-direction: column; gap: var(--s-1); font-size: var(--t-14); color: var(--text); }
+  .qr figcaption p { margin: 0; }
+  .end-in > .small { grid-column: 1 / span 3; grid-row: 1; margin: 0; }
+  @media (max-width: 860px) { .qr { grid-column: 1 / -1; } .end-in > .small { grid-column: 1 / -1; grid-row: 2; } }
+
+
+  /* 페이지 넘김 (html.deck): 화면 크기와 상관없이 켠다. 모션 줄이기 설정일 때만 보통 스크롤 */
+  html, body { background: var(--p-ink); }
+  .count { font-variant-numeric: tabular-nums; }
+  .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 48px; padding-top: 0; padding-bottom: 0; } /* 머리줄이 48px 단위로 쌓이므로 바도 정확히 48px */
+  .bar nav { justify-self: end; }
+  .bar > * { white-space: nowrap; }
+
+  html.deck .bar { position: fixed; left: 0; right: 0; top: 0; z-index: 50; }
+  /* 장 상자는 화면 맨 위가 아니라 지나온 머리줄 아래(48 + k×48px)까지만 올라와 멈춘다.
+     그래서 다음 장이 덮어도 머리줄 한 줄은 남아 위에 쌓인다. 표지는 맨 위(0)부터 */
+  html.deck .pg {
+    position: fixed; left: 0; right: 0; bottom: 0; top: calc(48px + var(--k) * 48px);
+    display: flex; flex-direction: column;
+    /* 들어오는 페이지: 아래에서 올라오며 양옆 여백 24px이 0으로.
+       위쪽은 48px 여유를 둬서 들린 머리줄의 왼쪽 끝이 잘리지 않게 한다 (몸통은 따로 overflow: hidden) */
+    clip-path: inset(-48px calc((1 - var(--in)) * 24px) 0);
+    transform: translate3d(0, calc((1 - var(--in)) * 100%), 0);
+  }
+  html.deck .pg.cover { top: 0; }
+  html.deck .pg-head { flex: none; padding: 0 var(--s-3); }
+  html.deck .pg-head-in { padding: 0 var(--s-3); }
+  /* 덮이는 페이지: 머리줄은 그대로 두고 몸통만 6% 작아지며 흐려진다. 틈으로 빨간 바탕이 보인다 */
+  html.deck .pg-body {
+    flex: 1; min-height: 0; overflow: hidden;
+    padding: 0 var(--s-3) var(--s-3);
+    transform-origin: 50% 50%;
+    transform: scale(calc(1 - var(--out) * .06));
+  }
+  html.deck .pg.cover .pg-body { padding-top: 48px; }
+  /* 들어오는 페이지 안의 내용은 80px 늦게 따라 올라온다 */
+  html.deck .pg-body > * { translate: 0 calc((1 - var(--in)) * 80px); opacity: calc(1 - var(--out) * .7); }
+  html.deck .pg.off { visibility: hidden; }
+  /* 완전히 덮인 장은 몸통을 숨겨, 다음 넘김 때 그 틈으로 빨간 바탕이 보이게 한다 */
+  html.deck .pg.covered .pg-body { visibility: hidden; }
+  /* 서비스 사진 넘김은 JS가 슬라이드에 visibility를 직접 주므로, 덮인 장에서는 따로 숨겨야 뒤 장 틈으로 비치지 않는다 */
+  html.deck .pg.covered .svc-slide, html.deck .pg.off .svc-slide { visibility: hidden !important; }
+  /* 길이를 잴 때는 움직임 효과를 잠시 끈다 */
+  html.measuring .pg-body > *, html.measuring .mark { translate: none !important; }
+  html.measuring .mark-wrap { animation: none !important; }
+  html.deck .hero { min-height: 0; height: 100%; }
+  html.deck .page { height: 100%; }
+  html.deck .sec { height: 100%; grid-template-rows: 100%; }
+  html.deck .sec > .body { display: flex; flex-direction: column; min-height: 0; }
+  html.deck .sec .pair { flex: 1; min-height: 0; }
+  html.deck .sec .pair figure { display: flex; flex-direction: column; min-height: 0; }
+  html.deck .sec .ph { flex: 1; min-height: 0; aspect-ratio: auto; }
+  html.deck .pg.last .pg-body { padding: 0; }
+  html.deck .pg.last .end { margin-top: 0; height: 100%; }
+
+  /* 원래 있던 효과 두 개 (값은 그대로). 장 넘김 모드에서는 첫 장을 넘길 때, 보통 스크롤에서는 스크롤로 진행 */
+  .frame { background: var(--bg); }
+  html.deck .frame { position: fixed; inset: 0; background: transparent; }
+  @media (prefers-reduced-motion: no-preference) {
+    /* 1. 프레임 열림: 맨 위에서는 빨강 테두리 안에 들어가 있다가 64px 진행하면 화면을 채운다 */
+    .frame { --open: 1; scale: calc(.99 + .01 * var(--open)); clip-path: inset(calc((1 - var(--open)) * 6px) calc((1 - var(--open)) * 6px) 0); }
+    /* 2. 로고 시차: 40px 아래에서 600px 진행하는 동안 올라온다 */
+    .mark { --rise: 0; translate: 0 calc(var(--rise) * .07em); /* 데스크톱(로고 약 567px)에서 40px, 작은 화면은 비례 */ }
+    /* 로드 때 한 번: 로고가 아래 20%에서 올라오며 나타난다 */
+    @keyframes mark-enter { from { opacity: 0; transform: translateY(20%); } }
+    .mark-wrap { animation: mark-enter 1s cubic-bezier(.25, .1, .25, 1) backwards; }
+  }
+
+  @media (max-width: 860px) {
+    .bar { padding: 12px var(--s-2); gap: var(--s-1); }
+    .bar nav { gap: var(--s-1); }
+    .page, .mark-wrap { padding-left: var(--s-2); padding-right: var(--s-2); }
+    .mark-wrap { margin-bottom: var(--s-12); }
+    .sec { display: block; }
+    .pg-head-in { display: flex; gap: var(--s-2); padding: 0 var(--s-2); }
+    .pg-head .s { margin-left: auto; }
+    .pg-head .n { white-space: nowrap; }
+    .pg-head .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    html:not(.deck) .pg:not(.cover):not(.last) .pg-body { padding-bottom: var(--s-8); }
+    html.deck .pg-head { padding: 0 var(--s-2); }
+    html.deck .pg-head-in { padding: 0; }
+    .lead { font-size: var(--t-16); }
+    .pair { grid-template-columns: 1fr; }
+    .end { padding-left: var(--s-2); padding-right: var(--s-2); }
+    html.deck .pg-body { padding: 0 var(--s-2) var(--s-2); }
+    html.deck .pg.cover .pg-body { padding-top: 48px; }
+    html.deck .page { padding: 0; }
+    html.deck .sec { display: flex; flex-direction: column; }
+    html.deck .sec > .body { flex: 1; }
+    html.deck .pair { grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+    .notes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-1); max-width: 480px; }
+    html.deck .lead { margin-bottom: var(--s-3); }
+    html.deck .panel svg { max-height: 28vh; }
+  }
+
+  /* 장별 배경: 담배 한 대 5분의 흐름. 지금 장에서만 사진 5장이 4초마다 차례로 바뀐다(1.4초 교차, 5.6초 동안 천천히 당겨짐).
+     흑백 + 낮은 대비 + 종이색 곱하기로 밝게 눌러서 빨강 글이 읽히게 한다. 장 넘김 모드에서만 쓴다 */
+  .pg-bg { display: none; }
+  html.deck .pg-bg {
+    display: block; position: absolute; left: 0; right: 0; bottom: 0; top: 48px; z-index: 0;
+    overflow: hidden; background: var(--bg);
+    transform-origin: 50% 50%; transform: scale(calc(1 - var(--out) * .06));
+  }
+  html.deck .pg.cover .pg-bg { top: 0; }
+  html.deck .pg.covered .pg-bg { visibility: hidden; }
+  html.deck .pg-body { position: relative; z-index: 1; background: transparent; }
+  .pg-bg img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    filter: grayscale(1) contrast(.32) brightness(1.55); mix-blend-mode: multiply;
+    opacity: 0; scale: 1.06;
+    transition: opacity 1400ms var(--ease), scale 0s 1400ms;
+  }
+  .pg-bg img.on { opacity: 1; scale: 1; transition: opacity 1400ms var(--ease), scale 5600ms linear; }
+
+  /* ===== dark 테마 (v3) 덮어쓰기: 바탕·틈은 검정, 머리줄·바는 한 단계 밝은 면, 빨강은 "지금"에만 ===== */
+  [data-theme="dark"] { --gap: #000; }
+  html:has(body[data-theme="dark"]), [data-theme="dark"] { background: var(--gap); }
+  [data-theme="dark"] .bar { background: var(--surface); border-bottom: var(--line-w) solid var(--line); }
+  [data-theme="dark"] #cur { color: var(--text); }
+  [data-theme="dark"] .bar .count { color: var(--text-muted); }
+  [data-theme="dark"] .pg-head { background: var(--surface); color: var(--text-muted); }
+  [data-theme="dark"] .pg.now .pg-head { color: var(--text); }
+  [data-theme="dark"] .pg.now .pg-head .s { color: var(--text); }
+  [data-theme="dark"] a { background-image: linear-gradient(var(--text), var(--text)); }
+  [data-theme="dark"] .pg-head .t { background-image: linear-gradient(var(--text), var(--text)); }
+  [data-theme="dark"] .lead, [data-theme="dark"] .cap { color: var(--text-sub); }
+  html.deck [data-theme="dark"] .pg:not(.cover)::before { background: var(--gap); }
+  /* 끝 장 지붕: 흰 종이색 면. 안쪽 글·QR 칸은 밝은 바탕용 색으로 바꿔 쓴다 */
+  [data-theme="dark"] .end { --text: var(--p-ink); --text-muted: var(--p-gray-on-paper); --bg-inset: var(--p-photo); --line: var(--p-ink); background: var(--p-paper); color: var(--text-muted); }
+  /* 끝 장(지붕)에서는 상단 바의 장 번호를 숨긴다 */
+  html[data-page="7"] .bar .count { visibility: hidden; }
+  /* 5장은 자기 머리줄(05 · 끝 제목 · 잔불)을 두지 않는다. 지붕이 바로 지나온 머리줄 아래에서 시작 */
+  [data-theme="dark"] .pg.last .pg-head, html.deck [data-theme="dark"] .pg.last::before { display: none; }
+  /* 표지 로고: 글자색만 70% (배경 사진이 비친다). opacity 대신 색으로 줘서 로고 등장 애니메이션과 겹치지 않게 */
+  [data-theme="dark"] .mark { color: color-mix(in srgb, var(--text) 70%, transparent); }
+  /* 배경 사진: 검정 위에서는 곱하기 대신 흑백 + 어둡게(밝기 45%) */
+  [data-theme="dark"] .pg-bg img { filter: grayscale(1) contrast(.9) brightness(.45); mix-blend-mode: normal; }
+  /* ===== Figma 편집본(소개 페이지 · 편집용) 반영 ===== */
+  /* 1440×900 화면 기준 1px. 화면이 작으면 그 비율로 같이 줄어든다 */
+  html { --u: min(calc(100vw / 1440), calc(100svh / 900)); }
+  /* 표지 한 줄 문구: Medium 36, 글자색 70% */
+  .hero-top p { margin: 0; font-size: max(18px, calc(36 * var(--u))); font-weight: 500; line-height: 1.6; color: color-mix(in srgb, var(--text) 70%, transparent); }
+  /* 머리줄: 장 이름 · 제목 · 번호. 번호는 11번째 칸에서 14px 들여 시작. 지나온 머리줄도 글자는 밝게 */
+  .pg-head .s { grid-column: 11 / span 2; justify-self: start; padding-left: 14px; }
+  [data-theme="dark"] .pg-head, [data-theme="dark"] .pg.now .pg-head .s { color: var(--text); }
+
+  /* 한글은 단어 단위로 줄을 바꾼다 */
+  .stats, .ask, .svc { word-break: keep-all; }
+  /* 2장: 큰 숫자 두 줄 + 오른쪽 정렬 설명 */
+  .stats { margin: 0 calc(var(--s-3) * -1); padding: calc(97 * var(--u)) calc(88 * var(--u)) var(--s-6); }
+  .stat h2 { margin: 0 0 calc(4 * var(--u)); font-size: max(26px, calc(90 * var(--u))); font-weight: 700; line-height: 1.6; letter-spacing: 0; color: var(--text); }
+  .stat p strong { font-weight: 700; color: var(--text); }
+  .stat p { margin: 0; min-height: calc(98 * var(--u)); text-align: right; font-size: max(14px, calc(24 * var(--u))); font-weight: 500; line-height: 1.6; color: var(--text-sub); }
+  .stat + .stat { margin-top: calc(90 * var(--u)); }
+
+
+  /* 02 소개-2: --e 덮개(0→1), --q 질문, --a 답. JS가 장 안 스크롤 진행에 맞춰 0~1로 준다.
+     덮개 = #282828 위에 검정→#767676 세로 그라데이션 60%, 전체 90%, 그 위에 잔 노이즈.
+     숫자들은 덮개가 깔리는 만큼 살짝 흐려지고(최대 3px), 질문·답은 흐림이 걷히며 올라온다 */
+  .pg[data-hold] { --e: 0; --q: 0; --a: 0; }
+  .ask { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .ask-veil { position: absolute; inset: 0; opacity: calc(.9 * var(--e)); background: linear-gradient(180deg, rgb(0 0 0 / .6), rgb(118 118 118 / .6) 80%), #282828; }
+  .ask-veil::after { content: ""; position: absolute; inset: 0; opacity: .5; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.4 1.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .ask-q, .ask-a { position: absolute; left: 0; right: 0; margin: 0; text-align: center; will-change: opacity, transform, filter; }
+  .ask-q { top: calc(228 * var(--u)); padding: 0 var(--s-3); font-size: max(24px, calc(96 * var(--u))); font-weight: 700; line-height: 1.6; color: var(--text);
+    opacity: var(--q); transform: translate3d(0, calc((1 - var(--q)) * 40 * var(--u)), 0); filter: blur(calc((1 - var(--q)) * 12px)); }
+  .ask-a { bottom: calc(56 * var(--u)); font-size: max(16px, calc(40 * var(--u))); font-weight: 500; line-height: 1.6; color: var(--text-sub);
+    opacity: var(--a); transform: translate3d(0, calc((1 - var(--a)) * 24 * var(--u)), 0); filter: blur(calc((1 - var(--a)) * 8px)); }
+  html.deck .pg[data-hold] .stats { filter: blur(calc(var(--e) * 3px)); }
+  /* 보통 스크롤(모션 줄이기): 덮개 없이 숫자 다음에 질문과 답을 차례로 둔다 */
+  html:not(.deck) .ask { position: static; padding: var(--s-12) var(--s-3); }
+  html:not(.deck) .ask-veil { display: none; }
+  html:not(.deck) .ask-q, html:not(.deck) .ask-a { position: static; opacity: 1; transform: none; filter: none; }
+  html:not(.deck) .ask-a { margin-top: var(--s-6); }
+
+  /* 3장: 왼쪽 이름·뜻·소개, 오른쪽 이미지 칸(414×547, 모서리 20) */
+  .svc { margin: 0 calc(var(--s-3) * -1); display: flex; align-items: flex-start; gap: var(--s-3); padding: 0 calc(112 * var(--u)) var(--s-6) calc(163 * var(--u)); }
+  .svc-text { flex: 0 1 calc(645 * var(--u)); min-width: 0; padding-top: calc(88 * var(--u)); }
+  .svc-name { margin: 0 0 calc(16 * var(--u)); font-size: max(48px, calc(128 * var(--u))); font-weight: 700; line-height: 1.227; letter-spacing: 0; color: var(--text); }
+  .svc-def { margin: 0 0 calc(63 * var(--u)); font-size: max(18px, calc(36 * var(--u))); font-weight: 300; line-height: 1.6; color: var(--text-sub); }
+  .svc-def b { font-weight: 700; }
+  .svc-copy { margin: 0 0 calc(38 * var(--u)); font-size: max(14px, calc(24 * var(--u))); line-height: 1.6; color: var(--text-muted); }
+  .svc-copy b { font-weight: 600; }
+  .svc-hl { margin: 0; font-size: max(16px, calc(30 * var(--u))); font-weight: 600; line-height: 1.6; color: var(--text); }
+  .svc-img { flex: none; margin-left: auto; margin-top: calc(104 * var(--u)); width: calc(414 * var(--u)); aspect-ratio: 414 / 547; border-radius: 20px; color: var(--text-muted); }
+  /* 3장 사진 넘김: 다섯 장이 4.2초마다 옆으로 넘어가고(안쪽 사진은 덜 움직여 깊이가 생긴다), 끌거나 트랙패드로 밀면 다음 장으로.
+     아래 줄은 지금 장의 남은 시간만큼 차오르고, 누르면 그 장으로 간다. 사진 색은 70%만 남겨 페이지의 흑백 톤에 맞춘다(--sat) */
+  .svc-car { --sat: .7; position: relative; overflow: hidden; clip-path: inset(0 round 20px); background: var(--bg-inset);
+    touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; outline: none; }
+  .svc-car.drag { cursor: grabbing; }
+  .svc-car:focus-visible { box-shadow: inset 0 0 0 2px var(--text); }
+  .svc-slide { position: absolute; inset: 0; overflow: hidden; margin: 0; will-change: transform; filter: saturate(var(--sat)); }
+  .svc-slide + .svc-slide { visibility: hidden; }
+  .svc-slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; will-change: transform, filter; -webkit-user-drag: none; }
+  .svc-car::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; z-index: 1; pointer-events: none;
+    background: linear-gradient(to top, rgb(0 0 0 / .38), rgb(0 0 0 / 0)); }
+  .svc-dots { position: absolute; left: 16px; right: 16px; bottom: 10px; z-index: 2; display: flex; gap: 6px; }
+  .svc-dots button { position: relative; flex: 1; height: 24px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+  .svc-dots button::before, .svc-dots i { content: ""; position: absolute; left: 0; top: 50%; height: 2px; margin-top: -1px; border-radius: 1px; }
+  .svc-dots button::before { right: 0; background: rgb(255 255 255 / .32); transition: background 300ms var(--ease); }
+  .svc-dots button:hover::before { background: rgb(255 255 255 / .55); }
+  .svc-dots i { width: 0; background: #fff; }
+  @media (max-width: 860px) { .svc { flex-direction: column; } .svc-img { margin-left: 0; width: min(100%, 280px); } }
+
+  /* 5장 흰 지붕: 처마 57px 아래, 왼쪽 79px에 QR(297, 검정 칸), 43px 옆에 안내 글(Medium 40, 검정) */
+  /* 흰 지붕이 올라올 때: 지붕 밖으로 보이는 4장(배경 사진·내용)이 지붕이 올라오는 만큼 흐려지고(최대 6px) 어두워진다(밝기 45%까지).
+     흐림은 넘김 초반에 빨리, 어둠은 끝까지 고르게 깔려서 지붕이 다 올라와도 바깥 글자는 흐릿하게 읽힌다.
+     위에 쌓인 머리줄(페이지 정보)과 상단 바도 같은 값으로 함께 흐려진다. --roof = 지붕이 올라온 정도(JS가 html에 준다) */
+  html.deck .pg.pre-roof .pg-bg, html.deck .pg.pre-roof .pg-body, html.deck .pg-head, html.deck .bar {
+    --o2: calc(1 - (1 - var(--roof, 0)) * (1 - var(--roof, 0)));
+    filter: blur(calc(var(--o2) * 6px)) brightness(calc(1 - var(--roof, 0) * .55));
+  }
+  /* 지붕 장은 어떤 효과도 받지 않고 맨 위(상단 바보다도 위)에 둔다 */
+  html.deck .pg.last { z-index: 60 !important; }
+  /* 지붕 장은 장 안 스크롤을 두지 않는다: 창이 낮아도 지붕 꼭대기가 머리줄 밑으로 밀려 잘리거나, 흰 면 아래로 검정이 남지 않게.
+     지붕 각도(23°)는 그대로 두고, QR 칸이 남은 높이(100cqh − 지붕 − 처마 아래 57 − 아래 여백 24)에 맞춰 줄어든다 */
+  html.deck .pg.last .pg-body { container-type: size; }
+  html.deck .pg.last .end { height: 100%; overflow: hidden; padding-bottom: 0; }
+  /* 지붕 안 (Figma 05 끝 · 흰 지붕): 처마 아래 403px 칸을 기준으로 배치. --s = 그 칸이 화면에 들어오도록 줄인 1px.
+     창이 낮으면 (화면 높이 − 지붕) / 403 으로 줄어서 처마 아래 내용이 잘리지 않는다 */
+  [data-theme="dark"] .end { position: relative; padding: 0; color: #2e2e2e; }
+  .roof { --s: var(--u); position: relative; height: 100%; min-height: calc(var(--peak) + 403 * var(--s)); }
+  html.deck .roof { --s: min(var(--u), calc((100cqh - var(--peak)) / 403)); min-height: 0; }
+  .roof-qr { position: absolute; left: calc(51 * var(--s)); top: calc(var(--peak) + 67 * var(--s)); width: calc(219 * var(--s)); aspect-ratio: 1; margin: 0; }
+  .roof-qr svg { display: block; width: 100%; height: 100%; }
+  .roof-title { position: absolute; left: calc(310 * var(--s)); top: calc(var(--peak) + 67 * var(--s)); margin: 0; font-size: max(22px, calc(96 * var(--s))); font-weight: 600; line-height: 1.2; color: #2e2e2e; white-space: nowrap; }
+  /* 프로필·연락처: 오른쪽 25px, 처마 아래 67px부터 차례로 (사이 23px). 창이 낮아 글자가 최소 크기에 걸려도 서로 겹치지 않게 흐름으로 쌓는다 */
+  .roof-info { position: absolute; right: calc(25 * var(--s)); top: calc(var(--peak) + 67 * var(--s)); display: flex; flex-direction: column; gap: calc(23 * var(--s)); }
+  .roof-info p { margin: 0; text-align: right; font-size: max(9px, calc(20 * var(--s))); line-height: 1.6; color: var(--p-gray-300); }
+  .roof-info b { font-weight: 500; }
+  .roof-info a { color: inherit; background-image: linear-gradient(currentColor, currentColor); }
+  .roof-note { position: absolute; left: calc(12 * var(--s)); right: calc(12 * var(--s)); bottom: calc(21 * var(--s)); margin: 0; text-align: center; font-size: max(10px, calc(18 * var(--s))); line-height: 1.6; color: var(--p-gray-500); word-break: keep-all; }
+  .roof-note b { font-weight: 500; }
+  /* 좁은 화면: 가로 배치 대신 QR · 문구 · 정보 · 주의 문구를 차례로 쌓는다 */
+  @media (max-width: 860px) {
+    .roof { display: flex; flex-direction: column; gap: var(--s-2); padding: calc(var(--peak) + var(--s-3)) var(--s-2) var(--s-2); box-sizing: border-box; }
+    .roof-qr, .roof-title, .roof-info, .roof-note { position: static; }
+    .roof-info { flex-direction: row; }
+    .roof-qr { width: 88px; }
+    .roof-info { gap: var(--s-3); }
+    .roof-info p { text-align: left; }
+    .roof-note { margin-top: auto; text-align: left; }
+  }
+  /* 머리줄·상단 바는 흐리지 않고(흐림은 가장자리에 번진 외곽선이 생긴다) 밝기만 60%까지 */
+  html.deck .pg-head, html.deck .bar { filter: brightness(calc(1 - var(--roof, 0) * .4)); }
+  /* ===== 2장 그리드 =====
+     레퍼런스처럼 얇은 세로선으로 양옆 72px 레일을 나누고, 두 문단 사이(388)와 아래(724)에 가로선. 좌표는 1440×900 기준(--u).
+     2장이 "지금"이 되면 세로선 → 가로선 → 번호 순서로 그어지고, 떠나면 빠르게 거둔다.
+     문단에 마우스를 올리면 그 줄 칸이 살짝 밝아지고 왼쪽 레일 번호가 밝아진다 */
+  .g21 { display: none; }
+  html.deck .g21 { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: calc(1 - var(--e, 0)); --gl: rgb(243 241 238 / .16); --m: calc(1 - var(--in)); }
+  html.deck .p2 .stats { position: relative; z-index: 1; }
+  /* 이동: 2장이 올라오는 동안(--m 1→0) 레일은 화면 바깥쪽에서 72px 안으로 모이고, 가로선은 내용보다 더 아래(160·260px)에서 늦게 따라 올라온다.
+     스크롤에 그대로 붙어 움직이고(시간 지연 없음), 선이 그어지는 효과(transform)와는 따로 translate로 준다 */
+  .g-v1, .g-n { translate: calc(var(--m, 0) * -72 * var(--u)) 0; }
+  .g-v2 { translate: calc(var(--m, 0) * 72 * var(--u)) 0; }
+  .g-h1, .g-c1, .g-n1 { translate: 0 calc(var(--m, 0) * 160 * var(--u)); }
+  .g-h2, .g-c2, .g-n2 { translate: 0 calc(var(--m, 0) * 260 * var(--u)); }
+  .g-n1, .g-n2 { translate: calc(var(--m, 0) * -72 * var(--u)) calc(var(--m, 0) * 200 * var(--u)); }
+  .g21 > * { position: absolute; display: block; }
+  .g-v { top: 0; bottom: 0; width: 1px; background: var(--gl); transform-origin: 50% 0; }
+  .g-v1 { left: calc(72 * var(--u)); } .g-v2 { right: calc(72 * var(--u)); }
+  .g-h { left: calc(72 * var(--u)); right: calc(72 * var(--u)); height: 1px; background: var(--gl); transform-origin: 0 50%; }
+  .g-h1 { top: calc(388 * var(--u)); } .g-h2 { top: calc(724 * var(--u)); }
+  .g-c { left: calc(72 * var(--u) + 1px); right: calc(72 * var(--u) + 1px); background: rgb(243 241 238 / .035); opacity: 0; transition: opacity 400ms var(--ease); }
+  .g-c1 { top: 0; height: calc(388 * var(--u)); } .g-c2 { top: calc(388 * var(--u) + 1px); height: calc(336 * var(--u) - 1px); }
+  .g-n { font-size: var(--t-12); line-height: 1; color: var(--text-muted); white-space: nowrap; transition: color 400ms var(--ease), opacity 600ms var(--ease); }
+  .g-n { left: 0; width: calc(72 * var(--u)); text-align: center; }
+  .g-n1 { top: calc(24 * var(--u)); } .g-n2 { top: calc(388 * var(--u) + 24 * var(--u)); }
+  /* 그어지기: 지금 장일 때만. 떠날 때는 지연 없이 300ms 안에 거둔다 */
+  .g-v { transform: scaleY(0); } .g-h { transform: scaleX(0); } .g-n { opacity: 0; }
+  .g-v, .g-h { transition: transform 300ms var(--ease); }
+  .pg.now .g-v, .pg.now .g-h { transform: none; transition: transform 1100ms cubic-bezier(.2, .7, .2, 1); }
+  .pg.now .g-v2 { transition-delay: 120ms; } .pg.now .g-h1 { transition-delay: 380ms; } .pg.now .g-h2 { transition-delay: 500ms; }
+  .pg.now .g-n { opacity: 1; transition: color 400ms var(--ease), opacity 700ms 800ms var(--ease); }
+  /* 줄 위에 마우스 */
+  .p2:has(.stat:nth-child(1):hover) .g-c1, .p2:has(.stat:nth-child(2):hover) .g-c2 { opacity: 1; }
+  .p2:has(.stat:nth-child(1):hover) .g-n1, .p2:has(.stat:nth-child(2):hover) .g-n2 { color: var(--text); }
+  @media (max-width: 860px) { html.deck .g21 { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .g-v, .g-h, .g-n { transition: none !important; } }
+  /* 상단 바 글자 (Figma): 왼쪽 "Design Prototyping", 오른쪽 이메일. Light 14, #8a8a8a. 지붕 장(05)에는 없어서 지붕이 올라오는 만큼 사라진다 */
+  .bar-l, .bar-r { font-size: var(--t-14); font-weight: 300; color: var(--text-muted); opacity: calc(1 - var(--roof, 0)); }
+  .bar-r { justify-self: end; }
+  html[data-page="7"] .bar-r { pointer-events: none; }
+  /* 지붕 안 QR 왼쪽 점 두 개(20px), #2e2e2e. 처마 기준 Figma 좌표. 위아래 굵은 선은 Figma에서 빠져 웹에서도 뺐다 (2026-12-15) */
+  .roof-rule, .roof-dot { position: absolute; display: block; background: #2e2e2e; }
+  .roof-rule { left: calc(19 * var(--s)); width: calc(729 * var(--s)); height: max(2px, calc(5 * var(--s))); }
+  .roof-rule1 { top: calc(var(--peak) + 46.5 * var(--s)); } .roof-rule2 { top: calc(var(--peak) + 311.5 * var(--s)); }
+  .roof-dot { left: calc(19 * var(--s)); width: calc(20 * var(--s)); aspect-ratio: 1; border-radius: 50%; }
+  .roof-dot1 { top: calc(var(--peak) + 67 * var(--s)); } .roof-dot2 { top: calc(var(--peak) + 266 * var(--s)); }
+  @media (max-width: 860px) { .roof-rule, .roof-dot { display: none; } }
+
+  /* ===== 4장 UX/UI: 왼쪽 소개·원칙, 가운데 휴대폰 한 대(앱 흐름이 저절로 돈다), 오른쪽 사용 단계 다섯 줄.
+     휴대폰 안은 app-demo.html(모바일 웹 프로토타입의 데모 모드). 지금 단계가 오른쪽 목록에 켜지고, 줄을 누르면 그 단계로 간다 ===== */
+  .ux { margin: 0 calc(var(--s-3) * -1); height: 100%; box-sizing: border-box; display: grid;
+    grid-template-columns: minmax(0, 503fr) auto minmax(0, 441fr); grid-template-rows: minmax(0, 1fr);
+    padding: calc(40 * var(--u)) calc(112 * var(--u)) calc(32 * var(--u)) calc(101 * var(--u)); word-break: keep-all; }
+  .ux-text { padding-right: calc(62 * var(--u)); }
+  .ux > .ux-steps { margin-left: calc(80 * var(--u)); }
+  .ux-text, .ux-steps { align-self: center; min-width: 0; }
+  .ux-kicker { margin: 0 0 calc(16 * var(--u)); font-size: var(--t-14); font-weight: 300; letter-spacing: .08em; color: var(--text-muted); }
+  .ux-title { margin: 0 0 calc(24 * var(--u)); font-size: max(28px, calc(48 * var(--u))); font-weight: 700; line-height: 1.1667; letter-spacing: 0; color: var(--text); }
+  .ux-lead { margin: 0 0 calc(40 * var(--u)); font-size: max(15px, calc(24 * var(--u))); font-weight: 500; line-height: 1.6; color: var(--text-sub); }
+  .ux-rules { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgb(243 241 238 / .16); }
+  .ux-rules li { margin: 0; padding: calc(14 * var(--u)) 0; border-bottom: 1px solid rgb(243 241 238 / .16); font-size: max(12px, calc(16 * var(--u))); line-height: 1.6; color: var(--text-muted); }
+  .ux-rules b { display: block; font-weight: 600; color: var(--text); }
+  /* 휴대폰: 393×852 화면을 칸 높이에 맞춰 줄여 넣는다(배율은 JS). 테두리는 한 단계 밝은 면 + 선 */
+  .ux-phone { position: relative; height: 100%; aspect-ratio: 393 / 852; border-radius: 13% / 6%; overflow: hidden; background: #000;
+    box-shadow: 0 0 0 max(4px, calc(7 * var(--u))) var(--surface), 0 0 0 calc(max(4px, calc(7 * var(--u))) + 1px) var(--line); }
+  .ux-phone iframe { position: absolute; left: 0; top: 0; width: 393px; height: 852px; border: 0; transform-origin: 0 0; pointer-events: none; }
+  /* 단계 목록: 지금 단계만 밝게, 위 선이 그 단계 시간만큼 차오른다 */
+  .ux-steps { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid rgb(243 241 238 / .16); }
+  .ux-steps li { margin: 0; }
+  .ux-steps button { position: relative; display: grid; grid-template-columns: calc(56 * var(--u)) minmax(0, 1fr); width: 100%; margin: 0; padding: calc(18 * var(--u)) 0;
+    border: 0; border-top: 1px solid rgb(243 241 238 / .16); background: none; font: inherit; text-align: left; color: var(--text-muted); cursor: pointer;
+    transition: color 400ms var(--ease); }
+  .ux-steps .n { font-size: var(--t-14); line-height: max(26px, calc(36 * var(--u))); font-variant-numeric: tabular-nums; }
+  .ux-steps b { font-size: max(16px, calc(24 * var(--u))); font-weight: 700; line-height: 1.5; }
+  .ux-steps .d { grid-column: 2; font-size: max(12px, calc(16 * var(--u))); line-height: 1.6; opacity: .55; transition: opacity 400ms var(--ease); }
+  .ux-steps i { position: absolute; left: 0; top: -1px; height: 1px; width: 0; background: var(--text); }
+  .ux-steps button:hover, .ux-steps button.on { color: var(--text); }
+  .ux-steps button.on .d { opacity: 1; color: var(--text-sub); }
+  /* 보통 스크롤(모션 줄이기)·좁은 화면: 위에서 아래로 쌓는다 */
+  html:not(.deck) .ux { height: auto; padding-top: var(--s-6); padding-bottom: var(--s-6); }
+  html:not(.deck) .ux-phone { height: 640px; }
+  @media (max-width: 860px) {
+    .ux { display: flex; flex-direction: column; gap: var(--s-6); height: auto; padding: var(--s-6) var(--s-2); }
+    .ux-phone, html:not(.deck) .ux-phone { height: min(560px, 75svh); align-self: center; }
+    .ux-text { padding-right: 0; }
+    .ux-steps, .ux > .ux-steps { width: 100%; margin-left: 0; }
+    .ux-steps button { grid-template-columns: 40px minmax(0, 1fr); padding: 14px 0; }
+  }
+
+  /* ===== 5장 DESIGN SYSTEM & CMF: 왼쪽 소개 + 넘김 목록(01 디자인 시스템 / 02 CMF), 오른쪽 두 장이 옆으로 넘어간다.
+     Figma 06 본문 · 디자인 시스템(177:197)과 06 본문-2 · CMF(177:219) 좌표 그대로. 오른쪽 칸 안의 1px = --v
+     (칸 높이 608에 맞춰 줄이고, 디자인 시스템 장은 Figma처럼 88%). 지금 장의 위 선이 머무는 시간만큼 차오르면 다음 장으로 ===== */
+  .dsx { margin: 0 calc(var(--s-3) * -1); height: 100%; box-sizing: border-box; display: grid;
+    grid-template-columns: calc(441 * var(--u)) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); column-gap: calc(58 * var(--u));
+    padding: 0 calc(112 * var(--u)) 0 calc(101 * var(--u)); word-break: keep-all; touch-action: pan-y; outline: none; }
+  .dsx-left { align-self: center; min-width: 0; }
+  .dsx-heads { display: grid; }
+  .dsx-h { grid-area: 1 / 1; opacity: 0; translate: 0 8px; transition: opacity 500ms var(--ease), translate 500ms var(--ease); pointer-events: none; }
+  .dsx-h.on { opacity: 1; translate: 0 0; pointer-events: auto; }
+  .dsx-lead { margin: 0 0 calc(40 * var(--u)); font-size: max(15px, calc(20 * var(--u))); font-weight: 500; line-height: 1.6; color: var(--text-sub); }
+  /* 낮은 창: 머리줄이 다섯이라 남은 높이가 적다. 설명 아래 틈만 줄여 왼쪽 단이 머리줄 밑으로 숨지 않게 */
+  @media (min-width: 861px) and (max-height: 800px) { .dsx-lead { margin-bottom: calc(16 * var(--u)); } }
+  .dsx-hint { margin: calc(17 * var(--u)) 0 0; font-size: var(--t-14); color: var(--text-muted); }
+  .dsx-hint button { margin: 0; padding: 0 2px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+  .dsx-hint button:hover { color: var(--text); }
+  .dsx-right { position: relative; min-width: 0; display: grid; container-type: size; }
+  .dsp { --v: min(var(--u), calc(100cqh / 608)); grid-area: 1 / 1; position: relative; align-self: center; justify-self: end;
+    width: calc(728 * var(--v)); height: calc(608 * var(--v)); opacity: 0; translate: calc(40 * var(--v)) 0; visibility: hidden;
+    transition: opacity 600ms var(--ease), translate 600ms var(--ease), visibility 0s 600ms; }
+  .dsp.ds { --v: calc(min(var(--u), calc(100cqh / 608)) * .88); }
+  .dsp.on { opacity: 1; translate: 0 0; visibility: visible; transition: opacity 600ms var(--ease), translate 600ms var(--ease), visibility 0s; }
+  .dsp .q { position: absolute; left: calc(var(--x) * var(--v)); top: calc(var(--y) * var(--v)); width: calc(var(--w) * var(--v)); height: calc(var(--h) * var(--v)); border-top: 1px solid var(--line); }
+  .dsp .ab { position: absolute; left: calc(var(--x, 0) * var(--v)); top: calc(var(--y, 0) * var(--v)); margin: 0; white-space: nowrap; line-height: 1.6; }
+  .dsp .ab.r { left: auto; right: 0; }
+  .dsp .t16 { font-size: calc(16 * var(--v)); font-weight: 600; color: var(--text); }
+  .dsp .t12 { font-size: calc(12 * var(--v)); color: var(--text-muted); }
+  .dsp .t12s { font-size: calc(12 * var(--v)); color: var(--text-sub); }
+  .dsp .sw { width: calc(79 * var(--v)); height: calc(48 * var(--v)); border-radius: calc(8 * var(--v)); border: 1px solid var(--line); box-sizing: border-box; overflow: hidden; display: flex; }
+  .dsp .sw i { flex: 1; }
+  .dsp .sq { background: var(--bg-inset); border: 1px solid var(--line); box-sizing: border-box; }
+  .dsp .rd { width: calc(64 * var(--v)); height: calc(64 * var(--v)); border: 1px solid var(--text-muted); box-sizing: border-box; }
+  .dsp .tc { translate: -50% 0; }
+  /* 컴포넌트 칸: 모바일 웹 컴포넌트를 85%로 */
+  .dsp .cw { width: calc(293 * var(--v)); box-sizing: border-box; }
+  .dsp .mini { height: calc(48 * var(--v)); border-radius: calc(10 * var(--v)); background: var(--surface); }
+  .dsp .mini .cv { position: absolute; left: calc(7 * var(--v)); top: calc(7 * var(--v)); width: calc(34 * var(--v)); height: calc(34 * var(--v)); border-radius: calc(7 * var(--v)); background: var(--line); }
+  .dsp .mini svg { position: absolute; top: 50%; translate: 0 -50%; fill: var(--text); }
+  .dsp .think { height: calc(143 * var(--v)); border-radius: calc(13.6 * var(--v)); background: var(--surface); }
+  .dsp .think .dot { position: absolute; left: calc(13.6 * var(--v)); top: calc(18.7 * var(--v)); width: calc(5 * var(--v)); height: calc(5 * var(--v)); border-radius: 50%; background: var(--text); }
+  .dsp .think .in { position: absolute; left: calc(13.6 * var(--v)); top: calc(91.8 * var(--v)); width: calc(266 * var(--v)); height: calc(37.4 * var(--v)); border-radius: calc(10.2 * var(--v)); background: var(--bg-inset); }
+  .dsp .go { height: calc(47.6 * var(--v)); border-radius: 999px; background: var(--text); color: var(--bg); display: grid; place-items: center; font-size: calc(13.6 * var(--v)); font-weight: 700; }
+  /* CMF 장 */
+  .dsp .ph { width: calc(167 * var(--v)); height: calc(167 * var(--v)); border-radius: calc(16 * var(--v)); object-fit: cover; display: block; background: var(--bg-inset); }
+  .dsp .ph.none { display: grid; place-items: center; font-size: calc(12 * var(--v)); color: var(--text-muted); }
+  .dsp .pair { width: calc(167 * var(--v)); height: calc(40 * var(--v)); border-radius: calc(8 * var(--v)); padding: 0 calc(12 * var(--v)); box-sizing: border-box;
+    display: flex; align-items: center; font-size: calc(12 * var(--v)); color: var(--p-ink); white-space: pre; }
+  .dsp .pair.dk { color: var(--p-paper); }
+  html:not(.deck) .dsx { height: auto; padding-top: var(--s-6); padding-bottom: var(--s-6); }
+  html:not(.deck) .dsx-right { container-type: normal; }
+  @media (max-width: 860px) {
+    .dsx { display: flex; flex-direction: column; gap: var(--s-6); height: auto; padding: var(--s-6) var(--s-3); }
+    /* 좁은 화면: 지금 장만 보이고, 네 칸을 한 줄로 쌓는다. CMF는 두 칸 격자로 다시 흘린다 */
+    .dsx-left { align-self: stretch; }
+    .dsx-right { container-type: normal; display: block; }
+    .dsp, .dsp.ds { --v: min(1.2px, calc((100vw - 2 * var(--s-3) + 16px) / 352)); display: none; flex-direction: column; gap: var(--s-4);
+      width: auto; height: auto; justify-self: stretch; translate: none; transition: none; }
+    .dsp.on { display: flex; }
+    .dsp .q { position: relative; left: auto; top: auto; width: calc(352 * var(--v)); }
+    .dsp.cmf .q { width: 100%; height: auto; box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding-top: 12px; }
+    .dsp.cmf .ab { position: static; white-space: normal; }
+    .dsp.cmf .q > .t16, .dsp.cmf .q > .t12 { grid-column: 1 / -1; }
+    .dsp.cmf .q > .t12 { margin-bottom: 6px; }
+    .dsp.cmf .ph { width: 100%; height: auto; aspect-ratio: 1; }
+    .dsp.cmf .q:nth-child(1) > :nth-child(3) { grid-area: 3 / 1; } .dsp.cmf .q:nth-child(1) > :nth-child(4) { grid-area: 4 / 1; margin-bottom: 10px; }
+    .dsp.cmf .q:nth-child(1) > :nth-child(5) { grid-area: 3 / 2; } .dsp.cmf .q:nth-child(1) > :nth-child(6) { grid-area: 4 / 2; }
+    .dsp.cmf .q:nth-child(1) > :nth-child(7) { grid-area: 5 / 1; } .dsp.cmf .q:nth-child(1) > :nth-child(8) { grid-area: 6 / 1; }
+    .dsp.cmf .q:nth-child(1) > :nth-child(9) { grid-area: 5 / 2; } .dsp.cmf .q:nth-child(1) > :nth-child(10) { grid-area: 6 / 2; }
+    .dsp.cmf .q:nth-child(2) { grid-template-columns: 22px 40px minmax(0, 1fr); row-gap: 8px; column-gap: 0; }
+    .dsp.cmf .pair { width: auto; }
+    .dsx .ux-steps button { grid-template-columns: 40px minmax(0, 1fr); padding: 14px 0; }
+  }
+  /* ===== 제품 장(3번째 머리줄): 왼쪽 360도 보기, 오른쪽 키워드 세 줄(4장 사용 단계와 같은 모양) ===== */
+  .prd { margin: 0 calc(var(--s-3) * -1); height: 100%; box-sizing: border-box; display: grid;
+    grid-template-columns: minmax(0, 660fr) minmax(0, 441fr); grid-template-rows: minmax(0, 1fr); column-gap: calc(80 * var(--u));
+    padding: calc(24 * var(--u)) calc(112 * var(--u)) calc(24 * var(--u)) calc(101 * var(--u)); word-break: keep-all; }
+  .prd-text { align-self: center; min-width: 0; }
+  .turn { position: relative; align-self: center; justify-self: center; height: 100%; max-width: 100%; aspect-ratio: 900 / 1000; touch-action: pan-y; cursor: grab;
+    user-select: none; -webkit-user-select: none; outline: none; border-radius: 20px; }
+  .turn.drag { cursor: grabbing; }
+  .turn:focus-visible { box-shadow: 0 0 0 2px var(--text); }
+  .turn-cv { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 20px; }
+  .turn-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 16px; font-size: var(--t-14); color: var(--text-muted); }
+  .turn-hint { flex: 1; transition: opacity 600ms var(--ease); }
+  .turn.used .turn-hint { opacity: 0; }
+  .turn-deg { font-variant-numeric: tabular-nums; color: var(--text-sub); }
+  .turn-light { margin: 0; padding: 0 14px; height: 32px; border: 1px solid rgb(243 241 238 / .24); border-radius: 999px; background: none; color: var(--text-sub);
+    font: inherit; cursor: pointer; transition: background 240ms var(--ease), color 240ms var(--ease), border-color 240ms var(--ease); }
+  .turn-light:hover { border-color: var(--text); color: var(--text); }
+  .turn-light[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .turn-track { position: absolute; left: 0; right: 0; top: calc(90% + 12px); height: 1px; background: rgb(243 241 238 / .16); }
+  .turn-track i { position: absolute; top: -1px; left: 0; width: 24px; height: 3px; margin-left: -12px; border-radius: 2px; background: var(--text); }
+  .turn-note { position: absolute; top: 18px; right: 24px; font-size: var(--t-12); color: rgb(243 241 238 / .5); }
+  .prd .ux-title { margin-bottom: calc(24 * var(--u)); }
+  .kw button { cursor: pointer; }
+  .kw i { transition: width 700ms var(--ease); }
+  .kw button.on i { width: 100%; }
+  html:not(.deck) .prd { height: auto; padding-top: var(--s-6); padding-bottom: var(--s-6); }
+  html:not(.deck) .turn { height: 640px; }
+  @media (max-width: 860px) {
+    .prd { display: flex; flex-direction: column; gap: var(--s-6); height: auto; padding: var(--s-6) var(--s-2); }
+    .turn, html:not(.deck) .turn { width: 100%; height: auto; }
+    .kw button { grid-template-columns: 40px minmax(0, 1fr); padding: 14px 0; }
+  }
+</style>
+</head>
+<body data-theme="dark">
+<div class="frame" id="frame">
+
+<div class="bar">
+  <span class="bar-l">Design Prototyping</span><span></span><a class="bar-r" href="mailto:yuki1115@korea.ac.kr">yuki1115@korea.ac.kr</a>
+</div>
+
+<div class="deck-pages">
+
+<section class="pg cover" aria-label="표지">
+  <div class="pg-bg" aria-hidden="true" data-bg="JPEWMSasGBM HfcupJmjixY DBGfHUHiiv0 KBuWjEVavM8"></div>
+  <div class="pg-body">
+  <header class="hero">
+    <div class="hero-top"><p>MY OWN SMOKING ROUTINE</p></div>
+    <div class="mark-wrap"><h1 class="mark" id="mark">AJAR</h1></div>
+  </header>
+  </div>
+</section>
+
+<section class="pg p2" style="--k:0" data-hold="1.5" aria-labelledby="about">
+  <a class="pg-head" id="about" href="#about" data-go="1"><span class="pg-head-in"><span class="n">INTRODUCTION</span><span class="t">My Own Smoking Routine, AJAR.</span><span class="s">01</span></span></a>
+  <div class="pg-bg" aria-hidden="true" data-bg="EyAssaBBp2s 7cgo3dqOfHM uk8osMzZ7jQ AA8N3P4Um48 uqmbSwRYB5s"></div>
+  <div class="pg-body">
+    <!-- 2장 그리드: 양옆 좁은 레일 + 두 줄 칸. 2장이 올라오는 동안 선이 제자리로 모이고, 다 오면 그어진다 -->
+    <div class="g21" aria-hidden="true">
+      <i class="g-v g-v1"></i><i class="g-v g-v2"></i><i class="g-h g-h1"></i><i class="g-h g-h2"></i>
+      <i class="g-c g-c1"></i><i class="g-c g-c2"></i>
+      <span class="g-n g-n1">01</span><span class="g-n g-n2">02</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><h2>하루에 12번, 한 번에 5분.</h2><p>흡연자들은 하루에 약 <strong>12-13회</strong> 담배를 피우며,<br>담배 한 개비를 태울 때에 평균적으로 <strong>5분</strong>이라는 시간을 소모합니다.</p></div>
+      <div class="stat"><h2>60분; 24시간 중 1시간.</h2><p>5분씩 12번, <strong>매일</strong> 평균적으로 <strong>한 시간</strong>을 버리는 셈입니다.</p></div>
+    </div>
+    <!-- 02 소개-2: 장 안에서 더 스크롤하면 위 숫자들이 흐려지고, 그 위로 질문과 답이 차례로 떠오른다 -->
+    <div class="ask">
+      <div class="ask-veil" aria-hidden="true"></div>
+      <p class="ask-q">흡연으로 인해 버려지는 시간을<br>조금 더 의미있게 쓸 수는 없을까?</p>
+      <p class="ask-a">그 질문에 조명으로 답합니다.</p>
+    </div>
+  </div>
+</section>
+
+<section class="pg" style="--k:1" aria-labelledby="structure">
+  <a class="pg-head" id="structure" href="#structure" data-go="2"><span class="pg-head-in"><span class="n">SERVICE</span><span class="t">Daily Idea Through A Cigarette</span><span class="s">02</span></span></a>
+  <div class="pg-bg" aria-hidden="true" data-bg="5RQyZZytm-Y AKwIfvz_DFQ aX9KlIQlrVE Sgkrvz6T8Yc SskIhXN5p5Q"></div>
+  <div class="pg-body">
+    <div class="svc">
+      <div class="svc-text">
+        <h2 class="svc-name">AJAR</h2>
+        <p class="svc-def">문이나 창문,입 등이 살짝 열려 있는 상태<br><b>;가능성이나 기회가 조금 열려 있는 상태</b></p>
+        <p class="svc-copy">인터랙션형 램프 ajar는 당신의 버려지는 시간을<br><b>가능성과 기회</b>로 탈바꿈시킵니다.</p>
+        <p class="svc-hl">매일 5분씩, 12번. 연기처럼 생각이 샘솟는 시간으로.<br>당신의 아이디어를 정리해보세요.</p>
+      </div>
+      <!-- 사진 다섯 장: 저절로 넘어가고, 옆으로 밀면 다음 장 (사진 파일은 img/ajar-lamp-1~4.jpg, img/ajar-sketch.jpg) -->
+      <div class="svc-img svc-car" tabindex="0" role="region" aria-roledescription="carousel" aria-label="AJAR 램프 사진">
+        <figure class="svc-slide"><img src="img/ajar-lamp-1.jpg" alt="책상 위에서 불을 켠 AJAR 램프" draggable="false" decoding="async"></figure>
+        <figure class="svc-slide"><img src="img/ajar-lamp-2.jpg" alt="정면에서 본 AJAR 램프" draggable="false" decoding="async"></figure>
+        <figure class="svc-slide"><img src="img/ajar-lamp-3.jpg" alt="손에 들고 옮기는 AJAR 램프" draggable="false" decoding="async"></figure>
+        <figure class="svc-slide"><img src="img/ajar-lamp-4.jpg" alt="흰 벽 앞 책상 위에 놓인 AJAR 램프" draggable="false" decoding="async"></figure>
+        <figure class="svc-slide"><img src="img/ajar-sketch.jpg" alt="AJAR 램프 손 스케치" draggable="false" decoding="async" style="object-position: 28% 50%"></figure>
+        <div class="svc-dots"><button type="button" aria-label="사진 1"><i></i></button><button type="button" aria-label="사진 2"><i></i></button><button type="button" aria-label="사진 3"><i></i></button><button type="button" aria-label="사진 4"><i></i></button><button type="button" aria-label="사진 5"><i></i></button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 제품 장: 왼쪽 360도로 돌려 보는 조명(끌기·트랙패드·화살표), 오른쪽 컨셉 키워드 세 개. 키워드를 누르면 조명이 그 단어의 모습으로 돌아간다 -->
+<section class="pg" style="--k:2" aria-labelledby="product">
+  <a class="pg-head" id="product" href="#product" data-go="3"><span class="pg-head-in"><span class="n">PRODUCT</span><span class="t">Strong Frame, Powerful Ideas</span><span class="s">03</span></span></a>
+  <div class="pg-bg" aria-hidden="true"></div>
+  <div class="pg-body"><div class="prd">
+    <div class="turn" tabindex="0" role="img" aria-roledescription="360도 보기" aria-label="AJAR 조명 360도 보기. 끌거나 화살표 키로 돌린다">
+      <canvas class="turn-cv" width="900" height="900"></canvas>
+      <div class="turn-bar">
+        <span class="turn-hint">← 끌어서 돌려 보기 →</span>
+        <span class="turn-deg" aria-hidden="true">000°</span>
+        <button type="button" class="turn-light" aria-pressed="false">불 켜기</button>
+      </div>
+      <div class="turn-track" aria-hidden="true"><i></i></div>
+    </div>
+    <div class="prd-text">
+      <p class="ux-kicker">HARDWARE</p>
+      <h2 class="ux-title">하드웨어 미리보기</h2>
+      <p class="ux-lead">AJAR의 하드웨어 제품 형태를<br>360도 렌더링 이미지에서 확인할 수 있습니다.</p>
+      <ol class="ux-steps kw">
+        <li><button type="button" data-deg="330" data-lit="0"><span class="n">01</span><b>알루미늄 프로파일 프레임</b><span class="d">알루미늄 프로파일로 만들어져 견고한 내구성을 자랑해요.<br>웬만한 충격에도 흔들리지 않아요.</span><i></i></button></li>
+        <li><button type="button" data-deg="0" data-lit="0"><span class="n">02</span><b>각도 조인트</b><span class="d">머리,중간,아래 총 세 부분에 배치된 조인트로<br>자유롭게 조명의 각도를 조절할 수 있어요.</span><i></i></button></li>
+        <li><button type="button" data-deg="60" data-lit="0"><span class="n">03</span><b>함석판 재떨이</b><span class="d">흡연을 마치면 조명에 내장된 재떨이에 바로 버려요.<br>쓰레기 버릴 걱정 덜어주죠.</span><i></i></button></li>
+      </ol>
+    </div>
+  </div></div>
+</section>
+
+<!-- 4장: UX/UI. 왼쪽 소개·원칙, 가운데 휴대폰 한 대에서 앱 흐름이 저절로 돌고, 오른쪽 단계가 같이 켜진다 -->
+<section class="pg" style="--k:3" aria-labelledby="motion">
+  <a class="pg-head" id="motion" href="#motion" data-go="4"><span class="pg-head-in"><span class="n">USER INTERACTION</span><span class="t">Smoking into Brainstorming</span><span class="s">04</span></span></a>
+  <div class="pg-bg" aria-hidden="true" data-bg="6sKcJBEod9E ZDDF6LMvh2s oEth91n2dhQ N2ToUbKBsUw 7MbJh7ge6y8"></div>
+  <div class="pg-body"><div class="ux">
+    <div class="ux-text">
+      <p class="ux-kicker">MOBILE WEB</p>
+      <h2 class="ux-title">모바일 웹 서비스<br>미리보기</h2>
+      <p class="ux-lead">조명의 QR을 찍으면 설치 없이 바로 열립니다.<br>센서가 연기 반응을 인식하면 불이 켜지며,<br>인식하는 값에 따라 그래픽의 변화가 생깁니다.</p>
+      <ul class="ux-rules">
+        <li><b>흡연의 분위기를 만들어요.</b>좋은 환경에서 좋은 아이디어가 나오는 법이죠.</li>
+        <li><b>그때그때 한줄씩 남겨요.</b>작성한 아이디어는 타임라인으로 남아 언제든지 확인 가능해요.</li>
+        <li><b>피어오르는 분위기에 노래 한 곡.</b>Spotify와 연결되어 빠르게 플레이리스트를 확인할 수 있어요.</li>
+      </ul>
+    </div>
+    <div class="ux-phone"><iframe title="AJAR 모바일 웹 사용 흐름" data-src="app-demo.html" tabindex="-1" aria-hidden="true"></iframe></div>
+    <ol class="ux-steps">
+      <li><button type="button"><span class="n">01</span><b>대기</b><span class="d">조명 곁에서 옅은 연기가 천천히 흐릅니다.</span><i></i></button></li>
+      <li><button type="button"><span class="n">02</span><b>감지</b><span class="d">연기를 인식하면 화면이 짙어지고,<br>세션을 시작할지 묻습니다.</span><i></i></button></li>
+      <li><button type="button"><span class="n">03</span><b>세션</b><span class="d">5분을 셉니다. 옆으로 밀면<br>플레이리스트와 조명·센서 값이 이어집니다.</span><i></i></button></li>
+      <li><button type="button"><span class="n">04</span><b>생각 시간</b><span class="d">세션 중간에 질문이 떠오르고,<br>떠오른 생각을 한 줄로 남깁니다.</span><i></i></button></li>
+      <li><button type="button"><span class="n">05</span><b>기록</b><span class="d">대기 화면의 아이콘을 누르면,<br>세션마다 남긴 한 줄이 쌓여 있습니다.</span><i></i></button></li>
+    </ol>
+  </div></div>
+</section>
+
+<!-- 5장: DESIGN SYSTEM & CMF. 왼쪽 소개와 넘김 목록, 오른쪽 두 장(디자인 시스템 → CMF)이 옆으로 넘어간다.
+     끝 장과 같은 머리줄 자리(--k:4)라서 지붕이 올라오면 이 장의 머리줄을 덮는다(Figma 07 끝과 같음) -->
+<section class="pg pre-roof" style="--k:4" aria-labelledby="system">
+  <a class="pg-head" id="system" href="#system" data-go="5"><span class="pg-head-in"><span class="n">DESIGN SYSTEM &amp; CMF</span><span class="t">Silver Into Screen</span><span class="s">05</span></span></a>
+  <div class="pg-bg" aria-hidden="true"></div>
+  <div class="pg-body"><div class="dsx" tabindex="0" aria-roledescription="넘기는 두 장">
+    <div class="dsx-left">
+      <div class="dsx-heads">
+        <div class="dsx-h on" data-s="0"><p class="ux-kicker">DESIGN SYSTEM</p><h2 class="ux-title">UX/UI<br>디자인시스템</h2><p class="dsx-lead">웹을 구축하는 데에 기초가 된 디자인시스템을<br>이 페이지에서 한눈에 확인할 수 있습니다.</p></div>
+        <div class="dsx-h" data-s="1" aria-hidden="true"><p class="ux-kicker">CMF</p><h2 class="ux-title">실버와 알루미늄</h2><p class="dsx-lead">주 소재인 알루미늄 압출 프로파일과<br>전체적으로 통일되는 부속 소재들을 이용하여<br>통일된 메탈 재질과 실버 색감을 보여줍니다.</p></div>
+      </div>
+      <ol class="ux-steps dsx-nav">
+        <li><button type="button" class="on" aria-current="true"><span class="n">01</span><b>디자인 시스템</b><span class="d">색 · 글꼴 · 간격과 반경 · 컴포넌트</span><i></i></button></li>
+        <li><button type="button"><span class="n">02</span><b>CMF</b><span class="d">주 부품과 부속품 설명</span><i></i></button></li>
+      </ol>
+      <p class="dsx-hint"><button type="button" data-step="-1" aria-label="이전 장">←</button> 옆으로 밀어서 넘기기 <button type="button" data-step="1" aria-label="다음 장">→</button></p>
+    </div>
+    <div class="dsx-right"><div class="dsp ds on" data-s="0" role="group" aria-label="디자인 시스템: 색, 글꼴, 간격과 반경, 컴포넌트"><div class="q" style="--x:0;--y:0;--w:352;--h:268"><p class="ab t16" style="--x:0;--y:14">색</p><p class="ab t12" style="--x:0;--y:40">전반적으로 어두운 테마를 사용하고, 흑백 색감으로 디자인했어요.</p><i class="ab sw" style="--x:0;--y:72;background:var(--p-ink)"></i><p class="ab t12s" style="--x:0;--y:126">bg</p><p class="ab t12" style="--x:0;--y:144">#0B0B0B</p><i class="ab sw" style="--x:91;--y:72;background:var(--p-ink-900)"></i><p class="ab t12s" style="--x:91;--y:126">surface</p><p class="ab t12" style="--x:91;--y:144">#141414</p><i class="ab sw" style="--x:182;--y:72;background:var(--p-ink-800)"></i><p class="ab t12s" style="--x:182;--y:126">inset</p><p class="ab t12" style="--x:182;--y:144">#1F1F1F</p><i class="ab sw" style="--x:273;--y:72;background:var(--p-ink-700)"></i><p class="ab t12s" style="--x:273;--y:126">line</p><p class="ab t12" style="--x:273;--y:144">#2E2E2E</p><i class="ab sw" style="--x:0;--y:170;background:var(--p-paper)"></i><p class="ab t12s" style="--x:0;--y:224">text</p><p class="ab t12" style="--x:0;--y:242">#F3F1EE</p><i class="ab sw" style="--x:91;--y:170;background:var(--p-gray-300)"></i><p class="ab t12s" style="--x:91;--y:224">text-sub</p><p class="ab t12" style="--x:91;--y:242">#C4C4C4</p><i class="ab sw" style="--x:182;--y:170;background:var(--p-gray-500)"></i><p class="ab t12s" style="--x:182;--y:224">text-muted</p><p class="ab t12" style="--x:182;--y:242">#8A8A8A</p><i class="ab sw" style="--x:273;--y:170" title="paper · ink · gray-on-paper · photo"><i style="background:var(--p-paper)"></i><i style="background:var(--p-ink)"></i><i style="background:var(--p-gray-on-paper)"></i><i style="background:var(--p-photo)"></i></i><p class="ab t12s" style="--x:273;--y:224">끝 장</p><p class="ab t12" style="--x:273;--y:242">흰 지붕 전용 4색</p></div><div class="q" style="--x:376;--y:0;--w:352;--h:268"><p class="ab t16" style="--x:0;--y:14">글꼴</p><p class="ab t12" style="--x:0;--y:40">Pretendard Variable을 사용해서 타이포그래피 구성했어요. 아래는 예시.</p><p class="ab" style="--x:0;--y:70;font-size:calc(28 * var(--v));font-weight:700;line-height:1.2;color:var(--text)">02:14</p><p class="ab r t12" style="--y:77.5">28 · 700 · 시간, 상태</p><p class="ab" style="--x:0;--y:114;font-size:calc(20 * var(--v));font-weight:700;line-height:1.6;color:var(--text)">오늘 가장 오래 머문 장면은?</p><p class="ab r t12" style="--y:120.5">20 · 700 · 질문</p><p class="ab" style="--x:0;--y:156;font-size:calc(16 * var(--v));font-weight:500;line-height:1.6;color:var(--text)">오늘의 5분 플레이리스트</p><p class="ab r t12" style="--y:159.5">16 · 500 · 본문, 메모</p><p class="ab" style="--x:0;--y:192;font-size:calc(14 * var(--v));font-weight:400;line-height:1.6;color:var(--text)">연기가 닿으면 불이 켜져요</p><p class="ab r t12" style="--y:193.5">14 · 400 · 설명, 입력</p><p class="ab" style="--x:0;--y:224;font-size:calc(12 * var(--v));font-weight:400;line-height:1.6;color:var(--text)">최근 60초</p><p class="ab r t12" style="--y:224">12 · 400 · 이름표, 날짜</p></div><div class="q" style="--x:0;--y:284;--w:352;--h:324"><p class="ab t16" style="--x:0;--y:14">간격 · 반경</p><p class="ab t12" style="--x:0;--y:40">간격은 8의 배수에서 가져왔어요. 총 7개 단계로 나뉘어요.</p><i class="ab sq" style="--x:0;--y:156;width:calc(8 * var(--v));height:calc(8 * var(--v))"></i><p class="ab t12s tc" style="--x:4.0;--y:168">8</p><i class="ab sq" style="--x:16;--y:148;width:calc(16 * var(--v));height:calc(16 * var(--v))"></i><p class="ab t12s tc" style="--x:24.0;--y:168">16</p><i class="ab sq" style="--x:40;--y:140;width:calc(24 * var(--v));height:calc(24 * var(--v))"></i><p class="ab t12s tc" style="--x:52.0;--y:168">24</p><i class="ab sq" style="--x:72;--y:132;width:calc(32 * var(--v));height:calc(32 * var(--v))"></i><p class="ab t12s tc" style="--x:88.0;--y:168">32</p><i class="ab sq" style="--x:112;--y:116;width:calc(48 * var(--v));height:calc(48 * var(--v))"></i><p class="ab t12s tc" style="--x:136.0;--y:168">48</p><i class="ab sq" style="--x:168;--y:100;width:calc(64 * var(--v));height:calc(64 * var(--v))"></i><p class="ab t12s tc" style="--x:200.0;--y:168">64</p><i class="ab sq" style="--x:240;--y:68;width:calc(96 * var(--v));height:calc(96 * var(--v))"></i><p class="ab t12s tc" style="--x:288.0;--y:168">96</p><p class="ab t12" style="--x:0;--y:206">반경&nbsp;&nbsp;작을수록 작은 것에, 버튼은 끝까지 둥글게</p><i class="ab rd" style="--x:0;--y:232;border-radius:calc(8 * var(--v))"></i><p class="ab t12s" style="--x:0;--y:302">8 · 커버</p><i class="ab rd" style="--x:72;--y:232;border-radius:calc(12 * var(--v))"></i><p class="ab t12s" style="--x:72;--y:302">12 · 입력</p><i class="ab rd" style="--x:144;--y:232;border-radius:calc(16 * var(--v))"></i><p class="ab t12s" style="--x:144;--y:302">16 · 카드</p><i class="ab rd" style="--x:216;--y:232;border-radius:calc(24 * var(--v))"></i><p class="ab t12s" style="--x:216;--y:302">24 · 시트</p><i class="ab rd" style="--x:288;--y:232;border-radius:calc(32 * var(--v))"></i><p class="ab t12s" style="--x:288;--y:302">full · 버튼</p></div><div class="q" style="--x:376;--y:284;--w:352;--h:324"><p class="ab t16" style="--x:0;--y:14">컴포넌트</p><p class="ab t12" style="--x:0;--y:40">인터랙션 사이트를 구성하는 컴포넌트(위젯,버튼)를 모아봤어요.</p><div class="ab cw mini" style="--x:0;--y:70"><i class="cv"></i><p class="ab" style="--x:51;--y:6;font-size:calc(11.9 * var(--v));font-weight:600;color:var(--text)">오늘의 5분 플레이리스트</p><p class="ab" style="--x:51;--y:23;font-size:calc(10.2 * var(--v));color:var(--text-muted)">Spotify · 밀어서 열기</p><svg style="left:calc(251.6 * var(--v));width:calc(10.2 * var(--v));height:calc(11.9 * var(--v))" viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0L10 6L0 12Z"/></svg><svg style="left:calc(276 * var(--v));width:calc(5.1 * var(--v));height:calc(10.2 * var(--v));fill:none;stroke:var(--text-sub);stroke-width:1.2" viewBox="0 0 5 10" aria-hidden="true"><path d="M.5.5L4.5 5L.5 9.5"/></svg></div><div class="ab cw think" style="--x:0;--y:125.6"><i class="dot"></i><p class="ab" style="--x:23.8;--y:12;font-size:calc(10.2 * var(--v));color:var(--text-sub)">생각 시간 · 떠오른 걸 한 줄로</p><p class="ab" style="--x:13.6;--y:35.7;font-size:calc(17 * var(--v));font-weight:700;line-height:1.3;color:var(--text)">오늘 가장 오래<br>머문 장면은?</p><div class="in"><p class="ab" style="--x:11.9;--y:8;font-size:calc(11.9 * var(--v));color:var(--text-muted)">한 줄 남기기</p><p class="ab r" style="--y:8;right:calc(11.9 * var(--v));font-size:calc(11.9 * var(--v));font-weight:600;color:var(--text)">남기기</p></div></div><div class="ab cw go" style="--x:0;--y:276.4">시작하기</div></div></div><div class="dsp cmf" data-s="1" role="group" aria-label="CMF: 소재, 색과 마감, 화면 색으로 이어지는 실버"><div class="q" style="--x:0;--y:0;--w:728;--h:280"><p class="ab t16" style="--x:0;--y:14">소재</p><p class="ab t12" style="--x:0;--y:40">전체적으로 알루미늄 부품을 사용했어요.</p><img class="ab ph" style="--x:0;--y:70" src="img/cmf-profile.jpg" alt="알루미늄 압출 프로파일 단면: 네 면의 T홈, 모서리 구멍 넷, 가운데 톱니 구멍" loading="lazy" decoding="async"><p class="ab t12s" style="--x:0;--y:245">알루미늄 압출 프로파일 단면</p><img class="ab ph" style="--x:187;--y:70" src="img/cmf-joint.jpg" alt="조명 관절의 아노다이즈 알루미늄 표면" loading="lazy" decoding="async"><p class="ab t12s" style="--x:187;--y:245">관절 · 아노다이즈 알루미늄</p><img class="ab ph" style="--x:374;--y:70" src="img/cmf-bracket.jpg" alt="세로 기둥과 가로 팔이 만나는 안쪽 모서리를 볼트로 잇는 90도 브래킷" loading="lazy" decoding="async"><p class="ab t12s" style="--x:374;--y:245">90도 브래킷 구조</p><img class="ab ph" style="--x:561;--y:70" src="img/cmf-tray.jpg" alt="함석판으로 만든 재떨이 받침, 아연 도금 무늬" loading="lazy" decoding="async"><p class="ab t12s" style="--x:561;--y:245">함석판</p></div><div class="q" style="--x:0;--y:292;--w:728;--h:140"><p class="ab t16" style="--x:0;--y:14">C · M · F</p><p class="ab" style="--x:0;--y:44;font-size:calc(16 * var(--v));font-weight:700;color:var(--text)">C</p><p class="ab" style="--x:32;--y:46;font-size:calc(14 * var(--v));color:var(--text-muted)">색</p><p class="ab" style="--x:112;--y:44;font-size:calc(16 * var(--v));color:var(--text-sub)">실버/따로 칠하지 않은 소재 그대로의 무채색</p><p class="ab" style="--x:0;--y:76;font-size:calc(16 * var(--v));font-weight:700;color:var(--text)">M</p><p class="ab" style="--x:32;--y:78;font-size:calc(14 * var(--v));color:var(--text-muted)">소재</p><p class="ab" style="--x:112;--y:76;font-size:calc(16 * var(--v));color:var(--text-sub)">아노다이즈 알루미늄 압출 프로파일 · 함석판</p><p class="ab" style="--x:0;--y:108;font-size:calc(16 * var(--v));font-weight:700;color:var(--text)">F</p><p class="ab" style="--x:32;--y:110;font-size:calc(14 * var(--v));color:var(--text-muted)">마감</p><p class="ab" style="--x:112;--y:108;font-size:calc(16 * var(--v));color:var(--text-sub)">아노다이즈 (알루미늄) · 아연 도금 (함석판)</p></div><div class="q" style="--x:0;--y:444;--w:728;--h:164"><p class="ab t16" style="--x:0;--y:14">CMF→WEBPAGE</p><p class="ab t12" style="--x:0;--y:40">제품 하드웨어의 CMF가 UX/UI까지 연결되도록 구성했어요.</p><p class="ab pair" style="--x:0;--y:70;background:#E9E9E9">하이라이트  #E9E9E9</p><p class="ab pair" style="--x:0;--y:116;background:var(--p-paper)">text  #F3F1EE</p><p class="ab pair" style="--x:187;--y:70;background:#B6B7B4">밝은 면  #B6B7B4</p><p class="ab pair" style="--x:187;--y:116;background:var(--p-gray-300)">text-sub  #C4C4C4</p><p class="ab pair" style="--x:374;--y:70;background:#8F908F">중간  #8F908F</p><p class="ab pair" style="--x:374;--y:116;background:var(--p-gray-500)">text-muted  #8A8A8A</p><p class="ab pair dk" style="--x:561;--y:70;background:#2B2B28">그림자  #2B2B28</p><p class="ab pair dk" style="--x:561;--y:116;background:var(--p-ink-700)">line  #2E2E2E</p></div></div></div>
+  </div></div>
+</section>
+
+<section class="pg last" style="--k:4" aria-label="끝">
+  <a class="pg-head" id="end" href="#end" data-go="6"><span class="pg-head-in"><span class="n">(장 이름)</span><span class="t">(끝 제목)</span></span></a>
+  <div class="pg-body"><footer class="end"><div class="roof">
+    <figure class="roof-qr" role="img" aria-label="AJAR 앱으로 이어지는 QR 코드 (yukiyuki1115.github.io/designprotonam)"><svg viewBox="0 0 219 219" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M0 0H219V219H0V0Z" fill="#F3F1EE"/><path fill="#2E2E2E" d="M11.838 11.838H53.27V17.757H11.838ZM59.189 11.838H65.108V17.757H59.189ZM71.027 11.838H88.784V17.757H71.027ZM94.703 11.838H136.135V17.757H94.703ZM142.054 11.838H153.892V17.757H142.054ZM165.73 11.838H207.162V17.757H165.73ZM11.838 17.757H17.757V23.676H11.838ZM47.351 17.757H53.27V23.676H47.351ZM71.027 17.757H76.946V23.676H71.027ZM94.703 17.757H112.459V23.676H94.703ZM142.054 17.757H147.973V23.676H142.054ZM165.73 17.757H171.649V23.676H165.73ZM201.243 17.757H207.162V23.676H201.243ZM11.838 23.676H17.757V29.595H11.838ZM23.676 23.676H41.432V29.595H23.676ZM47.351 23.676H53.27V29.595H47.351ZM71.027 23.676H82.865V29.595H71.027ZM94.703 23.676H106.541V29.595H94.703ZM124.297 23.676H142.054V29.595H124.297ZM153.892 23.676H159.811V29.595H153.892ZM165.73 23.676H171.649V29.595H165.73ZM177.568 23.676H195.324V29.595H177.568ZM201.243 23.676H207.162V29.595H201.243ZM11.838 29.595H17.757V35.514H11.838ZM23.676 29.595H41.432V35.514H23.676ZM47.351 29.595H53.27V35.514H47.351ZM65.108 29.595H76.946V35.514H65.108ZM88.784 29.595H106.541V35.514H88.784ZM112.459 29.595H130.216V35.514H112.459ZM142.054 29.595H159.811V35.514H142.054ZM165.73 29.595H171.649V35.514H165.73ZM177.568 29.595H195.324V35.514H177.568ZM201.243 29.595H207.162V35.514H201.243ZM11.838 35.514H17.757V41.432H11.838ZM23.676 35.514H41.432V41.432H23.676ZM47.351 35.514H53.27V41.432H47.351ZM59.189 35.514H65.108V41.432H59.189ZM71.027 35.514H82.865V41.432H71.027ZM100.622 35.514H112.459V41.432H100.622ZM118.378 35.514H153.892V41.432H118.378ZM165.73 35.514H171.649V41.432H165.73ZM177.568 35.514H195.324V41.432H177.568ZM201.243 35.514H207.162V41.432H201.243ZM11.838 41.432H17.757V47.351H11.838ZM47.351 41.432H53.27V47.351H47.351ZM59.189 41.432H65.108V47.351H59.189ZM71.027 41.432H76.946V47.351H71.027ZM94.703 41.432H118.378V47.351H94.703ZM130.216 41.432H147.973V47.351H130.216ZM165.73 41.432H171.649V47.351H165.73ZM201.243 41.432H207.162V47.351H201.243ZM11.838 47.351H53.27V53.27H11.838ZM59.189 47.351H65.108V53.27H59.189ZM71.027 47.351H76.946V53.27H71.027ZM82.865 47.351H88.784V53.27H82.865ZM94.703 47.351H100.622V53.27H94.703ZM106.541 47.351H112.459V53.27H106.541ZM118.378 47.351H124.297V53.27H118.378ZM130.216 47.351H136.135V53.27H130.216ZM142.054 47.351H147.973V53.27H142.054ZM153.892 47.351H159.811V53.27H153.892ZM165.73 47.351H207.162V53.27H165.73ZM65.108 53.27H71.027V59.189H65.108ZM94.703 53.27H100.622V59.189H94.703ZM106.541 53.27H112.459V59.189H106.541ZM136.135 53.27H153.892V59.189H136.135ZM17.757 59.189H59.189V65.108H17.757ZM82.865 59.189H88.784V65.108H82.865ZM94.703 59.189H100.622V65.108H94.703ZM112.459 59.189H118.378V65.108H112.459ZM142.054 59.189H147.973V65.108H142.054ZM171.649 59.189H183.486V65.108H171.649ZM201.243 59.189H207.162V65.108H201.243ZM17.757 65.108H35.514V71.027H17.757ZM59.189 65.108H65.108V71.027H59.189ZM71.027 65.108H76.946V71.027H71.027ZM94.703 65.108H130.216V71.027H94.703ZM136.135 65.108H142.054V71.027H136.135ZM147.973 65.108H153.892V71.027H147.973ZM165.73 65.108H177.568V71.027H165.73ZM183.486 65.108H207.162V71.027H183.486ZM35.514 71.027H53.27V76.946H35.514ZM59.189 71.027H65.108V76.946H59.189ZM71.027 71.027H76.946V76.946H71.027ZM82.865 71.027H94.703V76.946H82.865ZM100.622 71.027H118.378V76.946H100.622ZM130.216 71.027H142.054V76.946H130.216ZM159.811 71.027H171.649V76.946H159.811ZM177.568 71.027H183.486V76.946H177.568ZM189.405 71.027H201.243V76.946H189.405ZM11.838 76.946H23.676V82.865H11.838ZM35.514 76.946H41.432V82.865H35.514ZM59.189 76.946H76.946V82.865H59.189ZM88.784 76.946H112.459V82.865H88.784ZM130.216 76.946H142.054V82.865H130.216ZM153.892 76.946H171.649V82.865H153.892ZM177.568 76.946H195.324V82.865H177.568ZM29.595 82.865H35.514V88.784H29.595ZM41.432 82.865H53.27V88.784H41.432ZM59.189 82.865H71.027V88.784H59.189ZM76.946 82.865H88.784V88.784H76.946ZM118.378 82.865H124.297V88.784H118.378ZM142.054 82.865H165.73V88.784H142.054ZM171.649 82.865H189.405V88.784H171.649ZM201.243 82.865H207.162V88.784H201.243ZM11.838 88.784H23.676V94.703H11.838ZM59.189 88.784H65.108V94.703H59.189ZM71.027 88.784H76.946V94.703H71.027ZM94.703 88.784H112.459V94.703H94.703ZM118.378 88.784H136.135V94.703H118.378ZM142.054 88.784H153.892V94.703H142.054ZM165.73 88.784H177.568V94.703H165.73ZM183.486 88.784H207.162V94.703H183.486ZM29.595 94.703H35.514V100.622H29.595ZM41.432 94.703H65.108V100.622H41.432ZM71.027 94.703H76.946V100.622H71.027ZM82.865 94.703H88.784V100.622H82.865ZM94.703 94.703H100.622V100.622H94.703ZM106.541 94.703H112.459V100.622H106.541ZM118.378 94.703H124.297V100.622H118.378ZM159.811 94.703H171.649V100.622H159.811ZM177.568 94.703H201.243V100.622H177.568ZM11.838 100.622H17.757V106.541H11.838ZM23.676 100.622H35.514V106.541H23.676ZM53.27 100.622H71.027V106.541H53.27ZM76.946 100.622H94.703V106.541H76.946ZM100.622 100.622H106.541V106.541H100.622ZM112.459 100.622H118.378V106.541H112.459ZM124.297 100.622H147.973V106.541H124.297ZM153.892 100.622H171.649V106.541H153.892ZM177.568 100.622H195.324V106.541H177.568ZM11.838 106.541H17.757V112.459H11.838ZM29.595 106.541H41.432V112.459H29.595ZM47.351 106.541H59.189V112.459H47.351ZM71.027 106.541H88.784V112.459H71.027ZM94.703 106.541H100.622V112.459H94.703ZM112.459 106.541H136.135V112.459H112.459ZM142.054 106.541H165.73V112.459H142.054ZM171.649 106.541H183.486V112.459H171.649ZM201.243 106.541H207.162V112.459H201.243ZM11.838 112.459H47.351V118.378H11.838ZM53.27 112.459H65.108V118.378H53.27ZM76.946 112.459H82.865V118.378H76.946ZM100.622 112.459H106.541V118.378H100.622ZM118.378 112.459H130.216V118.378H118.378ZM136.135 112.459H142.054V118.378H136.135ZM147.973 112.459H153.892V118.378H147.973ZM159.811 112.459H177.568V118.378H159.811ZM183.486 112.459H195.324V118.378H183.486ZM201.243 112.459H207.162V118.378H201.243ZM23.676 118.378H41.432V124.297H23.676ZM47.351 118.378H53.27V124.297H47.351ZM65.108 118.378H71.027V124.297H65.108ZM82.865 118.378H100.622V124.297H82.865ZM112.459 118.378H124.297V124.297H112.459ZM130.216 118.378H136.135V124.297H130.216ZM159.811 118.378H165.73V124.297H159.811ZM171.649 118.378H183.486V124.297H171.649ZM189.405 118.378H201.243V124.297H189.405ZM11.838 124.297H17.757V130.216H11.838ZM35.514 124.297H47.351V130.216H35.514ZM53.27 124.297H59.189V130.216H53.27ZM65.108 124.297H71.027V130.216H65.108ZM76.946 124.297H82.865V130.216H76.946ZM94.703 124.297H100.622V130.216H94.703ZM106.541 124.297H112.459V130.216H106.541ZM118.378 124.297H124.297V130.216H118.378ZM136.135 124.297H142.054V130.216H136.135ZM147.973 124.297H159.811V130.216H147.973ZM171.649 124.297H195.324V130.216H171.649ZM11.838 130.216H23.676V136.135H11.838ZM29.595 130.216H35.514V136.135H29.595ZM41.432 130.216H59.189V136.135H41.432ZM76.946 130.216H82.865V136.135H76.946ZM88.784 130.216H94.703V136.135H88.784ZM112.459 130.216H118.378V136.135H112.459ZM142.054 130.216H165.73V136.135H142.054ZM171.649 130.216H189.405V136.135H171.649ZM195.324 130.216H201.243V136.135H195.324ZM11.838 136.135H17.757V142.054H11.838ZM23.676 136.135H47.351V142.054H23.676ZM59.189 136.135H65.108V142.054H59.189ZM94.703 136.135H106.541V142.054H94.703ZM112.459 136.135H136.135V142.054H112.459ZM147.973 136.135H153.892V142.054H147.973ZM165.73 136.135H171.649V142.054H165.73ZM189.405 136.135H195.324V142.054H189.405ZM201.243 136.135H207.162V142.054H201.243ZM11.838 142.054H17.757V147.973H11.838ZM29.595 142.054H35.514V147.973H29.595ZM41.432 142.054H53.27V147.973H41.432ZM59.189 142.054H65.108V147.973H59.189ZM71.027 142.054H76.946V147.973H71.027ZM82.865 142.054H100.622V147.973H82.865ZM106.541 142.054H124.297V147.973H106.541ZM130.216 142.054H142.054V147.973H130.216ZM165.73 142.054H171.649V147.973H165.73ZM195.324 142.054H201.243V147.973H195.324ZM11.838 147.973H17.757V153.892H11.838ZM23.676 147.973H29.595V153.892H23.676ZM35.514 147.973H41.432V153.892H35.514ZM53.27 147.973H76.946V153.892H53.27ZM94.703 147.973H106.541V153.892H94.703ZM112.459 147.973H118.378V153.892H112.459ZM124.297 147.973H165.73V153.892H124.297ZM171.649 147.973H183.486V153.892H171.649ZM189.405 147.973H195.324V153.892H189.405ZM201.243 147.973H207.162V153.892H201.243ZM11.838 153.892H17.757V159.811H11.838ZM23.676 153.892H35.514V159.811H23.676ZM41.432 153.892H53.27V159.811H41.432ZM59.189 153.892H76.946V159.811H59.189ZM100.622 153.892H118.378V159.811H100.622ZM124.297 153.892H136.135V159.811H124.297ZM153.892 153.892H183.486V159.811H153.892ZM195.324 153.892H207.162V159.811H195.324ZM59.189 159.811H76.946V165.73H59.189ZM100.622 159.811H106.541V165.73H100.622ZM118.378 159.811H130.216V165.73H118.378ZM142.054 159.811H147.973V165.73H142.054ZM153.892 159.811H159.811V165.73H153.892ZM177.568 159.811H183.486V165.73H177.568ZM189.405 159.811H207.162V165.73H189.405ZM11.838 165.73H53.27V171.649H11.838ZM59.189 165.73H76.946V171.649H59.189ZM82.865 165.73H88.784V171.649H82.865ZM94.703 165.73H100.622V171.649H94.703ZM106.541 165.73H124.297V171.649H106.541ZM130.216 165.73H136.135V171.649H130.216ZM142.054 165.73H159.811V171.649H142.054ZM165.73 165.73H171.649V171.649H165.73ZM177.568 165.73H183.486V171.649H177.568ZM189.405 165.73H201.243V171.649H189.405ZM11.838 171.649H17.757V177.568H11.838ZM47.351 171.649H53.27V177.568H47.351ZM59.189 171.649H76.946V177.568H59.189ZM88.784 171.649H94.703V177.568H88.784ZM118.378 171.649H124.297V177.568H118.378ZM136.135 171.649H159.811V177.568H136.135ZM177.568 171.649H201.243V177.568H177.568ZM11.838 177.568H17.757V183.486H11.838ZM23.676 177.568H41.432V183.486H23.676ZM47.351 177.568H53.27V183.486H47.351ZM59.189 177.568H71.027V183.486H59.189ZM76.946 177.568H112.459V183.486H76.946ZM118.378 177.568H124.297V183.486H118.378ZM142.054 177.568H147.973V183.486H142.054ZM153.892 177.568H189.405V183.486H153.892ZM201.243 177.568H207.162V183.486H201.243ZM11.838 183.486H17.757V189.405H11.838ZM23.676 183.486H41.432V189.405H23.676ZM47.351 183.486H53.27V189.405H47.351ZM59.189 183.486H65.108V189.405H59.189ZM94.703 183.486H100.622V189.405H94.703ZM124.297 183.486H165.73V189.405H124.297ZM177.568 183.486H189.405V189.405H177.568ZM201.243 183.486H207.162V189.405H201.243ZM11.838 189.405H17.757V195.324H11.838ZM23.676 189.405H41.432V195.324H23.676ZM47.351 189.405H53.27V195.324H47.351ZM59.189 189.405H65.108V195.324H59.189ZM76.946 189.405H82.865V195.324H76.946ZM88.784 189.405H94.703V195.324H88.784ZM106.541 189.405H112.459V195.324H106.541ZM118.378 189.405H124.297V195.324H118.378ZM136.135 189.405H142.054V195.324H136.135ZM147.973 189.405H177.568V195.324H147.973ZM11.838 195.324H17.757V201.243H11.838ZM47.351 195.324H53.27V201.243H47.351ZM59.189 195.324H65.108V201.243H59.189ZM76.946 195.324H82.865V201.243H76.946ZM88.784 195.324H94.703V201.243H88.784ZM106.541 195.324H118.378V201.243H106.541ZM130.216 195.324H153.892V201.243H130.216ZM159.811 195.324H165.73V201.243H159.811ZM177.568 195.324H195.324V201.243H177.568ZM11.838 201.243H53.27V207.162H11.838ZM65.108 201.243H71.027V207.162H65.108ZM82.865 201.243H88.784V207.162H82.865ZM118.378 201.243H124.297V207.162H118.378ZM130.216 201.243H136.135V207.162H130.216ZM147.973 201.243H165.73V207.162H147.973ZM171.649 201.243H177.568V207.162H171.649ZM195.324 201.243H201.243V207.162H195.324Z"/></svg></figure>
+    <i class="roof-dot roof-dot1" aria-hidden="true"></i><i class="roof-dot roof-dot2" aria-hidden="true"></i>
+    <p class="roof-title">모바일에서<br>시작하세요.</p>
+    <div class="roof-info">
+      <p><b>Profile</b><br>Nam-YoungHoo,Korea Univ.A&amp;D<br>Product/Industrial Designs<br>Based in Busan/Seoul, Korea</p>
+      <p><b>Contact me</b><br><a href="https://www.instagram.com/1kuy_i/" target="_blank" rel="noopener">Instagram: 1kuy_i</a><br><a href="mailto:yuki1115@korea.ac.kr">yuki1115@korea.ac.kr</a></p>
+    </div>
+    <p class="roof-note">본 제품 및 서비스는 흡연을 권장하거나 미화하지 않습니다. 흡연은 폐암,구강암 등 각종 질병의 원인이 되며, 흡연을 줄이거나 금연을 원하시면 금연상담전화 <b>1544-9030</b>에서 도움을 받을 수 있습니다.</p>
+  </div></footer></div>
+</section>
+
+</div>
+
+</div>
+
+<!-- 스크롤 길이: 장 수와 긴 장의 남는 길이만큼 JS가 높이를 정한다 -->
+<div class="track" id="track" aria-hidden="true"></div>
+
+<script>
+(function () {
+  var m = document.getElementById('mark'), box = m.parentElement;
+  function fit() {
+    m.style.fontSize = '100px';
+    var w = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) - parseFloat(getComputedStyle(box).paddingRight);
+    m.style.fontSize = (100 * w / m.getBoundingClientRect().width) + 'px';
+  }
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(fit);
+  addEventListener('resize', fit);
+})();
+</script>
+<script>
+/* 페이지 넘김을 스크롤로 진행한다.
+   스크롤 위치 → f(페이지 단위). 장이 바뀌는 구간은 화면 높이 하나. 화면보다 긴 장은 그 남는 길이만큼 장 안을 먼저 스크롤한다.
+   멈췄을 때 장 사이에 걸쳐 있으면, 마지막으로 스크롤한 방향의 장으로 마저 넘어간다.
+   모션 줄이기 설정이면 보통 페이지로 흐른다 */
+(function () {
+  var root = document.documentElement;
+  var pages = [].slice.call(document.querySelectorAll('.pg'));
+  // 장 안 스크롤은 머리줄이 아니라 몸통(.pg-body)이 한다
+  var bodies = pages.map(function (pg) { return pg.querySelector('.pg-body'); });
+  var track = document.getElementById('track');
+  var cur = document.getElementById('cur');
+  var frame = document.getElementById('frame'), mark = document.getElementById('mark');
+  var mq = matchMedia('(prefers-reduced-motion: no-preference)');
+  var N = pages.length, starts = [], extras = [], holds = [], vh = innerHeight, f = 0, at = 0, last = -1, lastY = 0, dir = 1;
+  var tot = document.getElementById('tot'); if (tot) tot.textContent = String(N).padStart(2, '0');
+  function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function on() { return root.classList.contains('deck'); }
+  function label(n) { if (n !== last) { last = n; if (cur) cur.textContent = String(n + 1).padStart(2, '0'); root.dataset.page = n + 1; pages.forEach(function (pg, i) { pg.classList.toggle('now', i === n); }); } }
+  // 원래 효과 두 개: 프레임은 스크롤 0~64px, 로고는 0~600px (원래 값 그대로)
+  function fx(y) {
+    frame.style.setProperty('--open', clamp(y / 64).toFixed(4));
+    mark.style.setProperty('--rise', (1 - clamp(y / 600)).toFixed(4));
+  }
+
+  // 각 장의 시작 위치와 장 안 스크롤 길이를 잰다
+  function measure() {
+    vh = innerHeight;
+    var pos = 0;
+    root.classList.add('measuring');
+    pages.forEach(function (pg, i) {
+      var b = bodies[i], keep = b.scrollTop; b.scrollTop = 0;
+      extras[i] = Math.max(0, b.scrollHeight - b.clientHeight);
+      // data-hold 장(2장): 내용이 화면에 다 들어와도 화면 높이 × hold 만큼 장 안에 머문다. 그 진행으로 02 소개-2 장면을 띄운다
+      holds[i] = pg.dataset.hold ? vh * parseFloat(pg.dataset.hold) : 0;
+      extras[i] = Math.max(extras[i], holds[i]);
+      b.scrollTop = keep;
+      starts[i] = pos;
+      pos += extras[i] + (i < N - 1 ? vh : 0);
+    });
+    root.classList.remove('measuring');
+    track.style.height = (pos + vh) + 'px';
+  }
+
+  // 스크롤 위치 y를 장 상태로 바꾼다
+  function locate(y) {
+    for (var i = 0; i < N; i++) {
+      var hold = starts[i] + extras[i];
+      if (y <= hold || i === N - 1) return { i: i, inner: Math.max(0, Math.min(extras[i], y - starts[i])), t: 0 };
+      if (y < hold + vh) return { i: i, inner: extras[i], t: (y - hold) / vh };
+    }
+  }
+
+  // 부드럽게 1: 화면은 실제 스크롤 위치(yT)를 바로 따라가지 않고, 매 프레임 남은 거리의 일부만 따라간다(yD).
+  //   휠 한 칸씩 툭툭 끊기는 움직임이 이어진 움직임으로 보인다. FOLLOW가 작을수록 더 미끄럽다.
+  var FOLLOW = 0.14, yT = 0, yD = 0, loop = null, tPrev = 0;
+  function tick(now) {
+    var dt = Math.min(64, now - (tPrev || now)); tPrev = now;
+    var k = 1 - Math.pow(1 - FOLLOW, dt / 16.67);
+    yD += (yT - yD) * k;
+    if (Math.abs(yT - yD) < 0.5) yD = yT;
+    paint(yD);
+    loop = yD !== yT ? requestAnimationFrame(tick) : null;
+    if (!loop) tPrev = 0;
+  }
+  function follow() { yT = scrollY; if (!loop) loop = requestAnimationFrame(tick); }
+
+
+  // 장별 배경 슬라이드: 지금 장(at)과 다음 장의 사진만 불러오고, 지금 장만 4초마다 다음 사진으로 넘어간다
+  var BG_EVERY = 4000, bgAt = -1, bgTimer = null;
+  var bgs = pages.map(function (pg) {
+    var box = pg.querySelector('.pg-bg'); if (!box || !box.dataset.bg) return null;   // 사진 없는 바탕(제품 장)은 검정 면만
+    var imgs = box.dataset.bg.split(' ').map(function (id, i) {
+      var img = document.createElement('img');
+      img.alt = ''; img.decoding = 'async';
+      img.dataset.src = 'img/bg/' + id + '.jpg';   // Unsplash 사진을 받아 둔 것
+      img.onerror = function () { img.dataset.bad = '1'; };
+      if (i === 0) img.className = 'on';
+      box.appendChild(img);
+      return img;
+    });
+    return { imgs: imgs, i: 0 };
+  });
+  function bgLoad(k) { var b = bgs[k]; if (b && !b.loaded) { b.loaded = true; b.imgs.forEach(function (img) { img.src = img.dataset.src; }); } }
+  function bgNext() {
+    var b = bgs[bgAt]; if (!b || document.hidden) return;
+    for (var step = 1; step < b.imgs.length; step++) {
+      var j = (b.i + step) % b.imgs.length, img = b.imgs[j];
+      if (img.complete && img.naturalWidth && !img.dataset.bad) { b.imgs[b.i].classList.remove('on'); img.classList.add('on'); b.i = j; return; }
+    }
+  }
+  function bgShow(k) {
+    if (k === bgAt) return;
+    bgAt = k; bgLoad(k); bgLoad(k + 1);
+    clearInterval(bgTimer); bgTimer = on() ? setInterval(bgNext, BG_EVERY) : null;
+  }
+
+  function paint(y) {
+    var s = locate(y);
+    f = s.i + s.t;
+    bodies[s.i].scrollTop = s.inner;
+    pages.forEach(function (pg, i) { if (holds[i]) hold(pg, i === s.i ? s.inner / extras[i] : (i < s.i ? 1 : 0)); });
+    if (s.t === 0 && s.i + 1 < N) bodies[s.i + 1].scrollTop = 0;
+    pages.forEach(function (pg, i) {
+      var inP = i === 0 ? 1 : clamp(f - (i - 1)), outP = i === N - 1 ? 0 : clamp(f - i);
+      pg.style.setProperty('--in', inP.toFixed(4));
+      pg.style.setProperty('--out', outP.toFixed(4));
+      pg.style.zIndex = i + 1;
+      // 지나온 장은 숨기지 않는다(머리줄이 위에 쌓여 남음). 완전히 덮인 장은 몸통만 숨긴다
+      pg.classList.toggle('off', inP <= 0);
+      pg.classList.toggle('covered', outP >= 0.999);
+    });
+    var roof = clamp(f - (N - 2));
+    root.style.setProperty('--roof', roof.toFixed(4));
+    at = Math.min(N - 1, Math.round(f));
+    // 몸통은 지금 장만 조작 가능. 쌓인 머리줄은 언제나 누를 수 있다
+    bodies.forEach(function (b, i) { b.inert = i !== at; });
+    label(at);
+    bgShow(at);
+    fx(y);
+  }
+
+  // 02 소개-2: 장 안 진행 p(0~1) → 덮개 --e, 질문 --q, 답 --a. 셋이 겹치며 차례로 들어와 끊김 없이 이어진다.
+  //   처음 20%는 아무것도 바뀌지 않는 여유 구간: 2장 글을 다 읽기 전에 덮이지 않게 한다
+  function smooth(t) { t = clamp(t); return t * t * (3 - 2 * t); }
+  function hold(pg, p) {
+    pg.style.setProperty('--e', smooth((p - .2) / .45).toFixed(4));
+    pg.style.setProperty('--q', smooth((p - .38) / .4).toFixed(4));
+    pg.style.setProperty('--a', smooth((p - .68) / .32).toFixed(4));
+  }
+
+  // 부드럽게 2: 장 사이에서 멈추면 800ms 동안 이어서 미끄러지다 천천히 멈추는 곡선으로 마저 넘긴다.
+  //   그 사이 사용자가 휠·터치·키를 쓰면 바로 멈추고 사용자에게 맡긴다
+  var SETTLE = 800, glide = null;
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+  function glideTo(target) {
+    stopGlide();
+    var from = scrollY, t0 = performance.now();
+    if (Math.abs(target - from) < 1) return;
+    glide = requestAnimationFrame(function step(now) {
+      var t = Math.min(1, (now - t0) / SETTLE);
+      scrollTo(0, from + (target - from) * easeOut(t));
+      glide = t < 1 ? requestAnimationFrame(step) : null;
+    });
+  }
+  function stopGlide() { if (glide) { cancelAnimationFrame(glide); glide = null; } }
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) { addEventListener(ev, stopGlide, { passive: true }); });
+
+  // 멈췄을 때 장 사이면 마지막 스크롤 방향으로 마저 넘긴다
+  function settle() {
+    if (!on() || glide) return;
+    var s = locate(scrollY);
+    // 02 소개-2 장면 사이에서 멈추면: 40%를 넘겨 내렸을 때만 질문 장면으로 넘어가고, 덜 내렸으면 2장으로 돌아온다.
+    //   (올라갈 때는 반대로 60% 아래까지 올려야 2장으로 돌아간다) 살짝 스친 스크롤로 장면이 넘어가 버리지 않게
+    if (s.t <= 0.001 && holds[s.i] && s.inner > 1 && s.inner < extras[s.i] - 1) {
+      var p = s.inner / extras[s.i], fwd = dir > 0 ? p >= .4 : p > .6;
+      glideTo(starts[s.i] + (fwd ? extras[s.i] : 0)); return;
+    }
+    if (s.t <= 0.001 || s.t >= 0.999) return;
+    var hold = starts[s.i] + extras[s.i];
+    glideTo(dir > 0 ? starts[s.i + 1] : hold);
+  }
+  var idle = null;
+  addEventListener('scroll', function () {
+    var y = scrollY;
+    if (y !== lastY) { if (!glide) dir = y > lastY ? 1 : -1; lastY = y; }
+    if (on()) {
+      follow();
+      clearTimeout(idle); idle = setTimeout(settle, 100);   // 스크롤이 100ms 멈추면 정리
+    } else {
+      var n = 0; bodies.forEach(function (b, i) { if (b.getBoundingClientRect().top <= innerHeight / 2) n = i; }); label(n); fx(y);
+    }
+  }, { passive: true });
+
+  document.querySelectorAll('[data-go]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      if (!on()) return;
+      e.preventDefault();
+      glideTo(starts[+a.dataset.go]);
+    });
+  });
+
+  function mode() {
+    var deck = mq.matches;
+    root.classList.toggle('deck', deck);
+    if (deck) { measure(); yT = yD = scrollY; paint(yD); }
+    else { track.style.height = '0'; pages.forEach(function (pg, i) { root.style.removeProperty('--roof'); pg.style.removeProperty('--in'); pg.style.removeProperty('--out'); ['--e', '--q', '--a'].forEach(function (v) { pg.style.removeProperty(v); }); pg.style.removeProperty('z-index'); pg.classList.remove('off', 'covered'); bodies[i].inert = false; bodies[i].scrollTop = 0; }); fx(scrollY);  clearInterval(bgTimer); bgTimer = null; bgAt = -1; }
+  }
+  function remeasure() { if (on()) { measure(); yT = yD = scrollY; paint(yD); } }
+  addEventListener('resize', remeasure);
+  addEventListener('load', remeasure);
+  (mq.addEventListener ? mq.addEventListener('change', mode) : mq.addListener(mode));
+  mode();
+})();
+</script>
+<script>
+/* 4장 휴대폰: 4장이 "지금"일 때만 앱 흐름을 돌리고(다른 장에서는 멈춤), 3장에 오면 미리 불러 둔다.
+   휴대폰 안에서 단계가 바뀌면 오른쪽 목록의 그 줄이 켜지고 위 선이 단계 시간만큼 차오른다. 줄을 누르면 그 단계로 간다 */
+(function () {
+  var box = document.querySelector('.ux-phone'); if (!box) return;
+  var fr = box.querySelector('iframe'), steps = [].slice.call(document.querySelectorAll('.ux .ux-steps button'));
+  var root = document.documentElement, ready = false, playing = false, seen = false;
+  function fit() { fr.style.transform = 'scale(' + (box.clientHeight / 852) + ')'; }
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(box); fit();
+  function send(m) { if (ready && fr.contentWindow) { m.ajar = 1; fr.contentWindow.postMessage(m, '*'); } }
+  function freeze() { steps.forEach(function (b) { var x = b.querySelector('i'), w = getComputedStyle(x).width; x.style.transition = 'none'; x.style.width = w; }); }
+  function sync() {
+    var deck = root.classList.contains('deck'), page = +root.dataset.page || 1;
+    if (!fr.getAttribute('src') && (deck ? page >= 4 : seen)) fr.src = fr.dataset.src;
+    var want = deck ? page === 5 : seen;
+    if (want !== playing) { playing = want; send({ cmd: want ? 'play' : 'pause' }); if (!want) freeze(); }
+  }
+  if (window.IntersectionObserver) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; sync(); }, { threshold: .3 }).observe(box);
+  fr.addEventListener('load', function () { ready = true; playing = false; sync(); });
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-page', 'class'] });
+  addEventListener('message', function (e) {
+    var m = e.data; if (e.source !== fr.contentWindow || !m || m.ajar !== 'step') return;
+    steps.forEach(function (b, k) { var x = b.querySelector('i'); b.classList.toggle('on', k === m.i); x.style.transition = 'none'; x.style.width = '0'; });
+    var bar = steps[m.i].querySelector('i');
+    bar.style.width = (m.elapsed / m.dur * 100) + '%'; void bar.offsetWidth;
+    bar.style.transition = 'width ' + Math.max(0, m.dur - m.elapsed) + 's linear'; bar.style.width = '100%';
+  });
+  steps.forEach(function (b, k) { b.addEventListener('click', function () { send({ cmd: 'go', i: k }); }); });
+  sync();
+})();
+</script>
+
+<script>
+/* 3장 사진 넘김. pos는 지금 보이는 장(소수면 넘어가는 중). 장 i의 자리 d = i - pos를 -1.5~1.5로 감아,
+   d만큼 옆으로 밀고 안쪽 사진은 반대로 조금(깊이), 멀어질수록 살짝 커지고 어두워진다.
+   덱에서는 3장이 지금일 때만, 보통 스크롤에서는 보일 때만 저절로 넘어간다 */
+(function () {
+  var car = document.querySelector('.svc-car'); if (!car) return;
+  var slides = [].slice.call(car.querySelectorAll('.svc-slide')), n = slides.length;
+  var imgs = slides.map(function (s) { return s.querySelector('img'); });
+  var dots = [].slice.call(car.querySelectorAll('.svc-dots button')), fills = dots.map(function (d) { return d.querySelector('i'); });
+  var root = document.documentElement, RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var INT = 4200, pos = 0, t = 0, anim = null, drag = null, seen = false, raf = 0, last = 0, cur = -1;
+  function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function wrap(i) { return ((i % n) + n) % n; }
+  function active() {
+    if (RM || document.hidden) return false;
+    return root.classList.contains('deck') ? root.dataset.page === '3' : seen;
+  }
+  function render() {
+    slides.forEach(function (s, i) {
+      var d = ((((i - pos) % n) + n + n / 2) % n) - n / 2, a = Math.abs(d);
+      s.style.visibility = a >= 1 ? 'hidden' : 'visible';
+      s.style.zIndex = a < .5 ? 1 : 0;
+      s.style.transform = 'translate3d(' + (d * 100).toFixed(3) + '%,0,0)';
+      imgs[i].style.transform = 'translate3d(' + (-d * 38).toFixed(3) + '%,0,0) scale(' + (1 + a * .12).toFixed(4) + ')';
+      imgs[i].style.filter = a > .001 ? 'brightness(' + (1 - a * .45).toFixed(3) + ')' : '';
+    });
+    var c = wrap(Math.round(pos));
+    if (c !== cur) { cur = c; slides.forEach(function (s, i) { s.setAttribute('aria-hidden', i === c ? 'false' : 'true'); }); dots.forEach(function (d, i) { d.setAttribute('aria-current', i === c ? 'true' : 'false'); }); }
+    fills.forEach(function (f, i) { f.style.width = i === c && !drag && !anim ? (clamp(t / INT) * 100).toFixed(2) + '%' : '0'; });
+  }
+  function frame(now) {
+    raf = 0; var dt = Math.min(64, now - last); last = now;
+    if (anim) {
+      var k = anim.dur ? clamp((now - anim.t0) / anim.dur) : 1, e = 1 - Math.pow(1 - k, 4);
+      pos = anim.from + (anim.to - anim.from) * e;
+      if (k >= 1) { pos = wrap(anim.to); anim = null; t = 0; }
+    } else if (!drag && active()) {
+      t += dt; if (t >= INT) go(Math.round(pos) + 1);
+    }
+    render();
+    if (anim || drag || active()) raf = requestAnimationFrame(frame);
+  }
+  function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  function go(to, dur) {
+    var from = pos;
+    // 감긴 거리 중 가까운 쪽으로
+    while (to - from > n / 2) to -= n; while (to - from < -n / 2) to += n;
+    anim = { from: from, to: to, t0: performance.now(), dur: RM ? 0 : (dur || 900) }; t = 0; kick();
+  }
+  // 끌기(손가락·마우스): 옆으로 움직일 때만 잡고, 위아래면 페이지 넘김에 맡긴다
+  car.addEventListener('pointerdown', function (e) {
+    if (e.button || e.target.closest('.svc-dots')) return;
+    if (e.pointerType === 'mouse') e.preventDefault();
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, p0: anim ? pos : Math.round(pos), lock: null, vx: 0, lx: e.clientX, lt: e.timeStamp };
+    if (anim) { anim = null; }
+  });
+  addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.lock && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+      drag.lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (drag.lock === 'y') { drag = null; kick(); return; }
+      car.classList.add('drag'); try { car.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    if (drag.lock !== 'x') return;
+    var dtm = e.timeStamp - drag.lt; if (dtm > 0) { drag.vx = .7 * drag.vx + .3 * ((e.clientX - drag.lx) / dtm); drag.lx = e.clientX; drag.lt = e.timeStamp; }
+    var off = -dx / car.clientWidth; off = Math.max(-1, Math.min(1, off));
+    pos = drag.p0 + off; kick();
+  });
+  function release(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag; drag = null; car.classList.remove('drag');
+    if (d.lock !== 'x') { kick(); return; }
+    var base = Math.round(d.p0), moved = pos - base, step = 0;
+    if (moved > .15 || d.vx < -.35) step = 1; else if (moved < -.15 || d.vx > .35) step = -1;
+    go(base + step, 700);
+  }
+  addEventListener('pointerup', release); addEventListener('pointercancel', release);
+  // 트랙패드 두 손가락으로 옆으로 밀기: 한 번 밀 때 한 장
+  var wx = 0, wLock = false, wTimer = 0;
+  car.addEventListener('wheel', function (e) {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    clearTimeout(wTimer); wTimer = setTimeout(function () { wx = 0; wLock = false; }, 180);
+    if (wLock) return;
+    wx += e.deltaX;
+    if (Math.abs(wx) > 30) { wLock = true; go(Math.round(pos) + (wx > 0 ? 1 : -1), 800); }
+  }, { passive: false });
+  car.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(Math.round(pos) + 1, 800); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(Math.round(pos) - 1, 800); }
+  });
+  dots.forEach(function (d, i) { d.addEventListener('click', function () { var c = Math.round(pos); go(c + (i - wrap(c)), 900); }); });
+  if (window.IntersectionObserver) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; kick(); }, { threshold: .3 }).observe(car);
+  new MutationObserver(function () { kick(); }).observe(root, { attributes: true, attributeFilter: ['data-page', 'class'] });
+  document.addEventListener('visibilitychange', function () { last = performance.now(); kick(); });
+  render(); kick();
+})();
+</script>
+
+<script>
+/* 제품 장 360도 보기. 실물 사진으로 만든 턴테이블 영상(Higgsfield)에서 72장(5°마다)을 뽑아 캔버스에 그린다.
+   끌면 각도가 손을 따라가고(놓으면 관성), 가만두면 천천히 혼자 돈다(이 장이 지금일 때만).
+   켜진 사진은 0° 한 장(lit.webp): 불을 켜면 0°로 돌아와 불이 들어오고, 다시 돌리면 꺼진다.
+   키워드를 누르면 그 각도로 돌아가고, 02 연기는 불이 켜진다. 실제 턴테이블 사진으로 바꿀 때는 off-XXX.webp 이름만 맞추면 된다 */
+(function () {
+  var box = document.querySelector('.turn'); if (!box) return;
+  var cv = box.querySelector('.turn-cv'), g = cv.getContext('2d');
+  var degEl = box.querySelector('.turn-deg'), lightBtn = box.querySelector('.turn-light'), mark = box.querySelector('.turn-track i');
+  var kws = [].slice.call(document.querySelectorAll('.kw button'));
+  var root = document.documentElement, RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var FR = 72, STEP = 360 / FR, imgs = { off: [], lit: null }, loaded = false;
+  var ang = 0, vel = 0, lit = 0, litT = 0, anim = null, drag = null, idleUntil = 0, seen = false, raf = 0, last = 0;
+  function name(set, i) { return 'img/turn/' + set + '-' + String(i * STEP).padStart(3, '0') + '.webp'; }
+  function load() {
+    if (loaded) return; loaded = true;
+    for (var i = 0; i < FR; i++) { var im = new Image(); im.decoding = 'async'; im.src = name('off', i); im.onload = kick; imgs.off.push(im); }
+    imgs.lit = new Image(); imgs.lit.src = 'img/turn/' + 'lit.webp'; imgs.lit.onload = kick;
+  }
+  function wrap(a) { return ((a % 360) + 360) % 360; }
+  function active() { return root.classList.contains('deck') ? root.dataset.page === '4' : seen; }
+  function near() { return root.classList.contains('deck') ? (+root.dataset.page || 1) >= 3 : seen; }
+  function draw() {
+    // 켜진 사진은 정면(0°) 한 장뿐: 0°에 가까울수록 진하게
+    var i = Math.round(wrap(ang) / STEP) % FR, a = imgs.off[i], b = imgs.lit, w = wrap(ang), d0 = Math.min(w, 360 - w), la = lit * Math.max(0, 1 - d0 / 8);
+    g.fillStyle = '#0B0B0B'; g.fillRect(0, 0, 900, 900);
+    if (a && a.complete && a.naturalWidth) g.drawImage(a, 0, 0, 900, 900);
+    if (la > .001 && b && b.complete && b.naturalWidth) { g.globalAlpha = la; g.drawImage(b, 0, 0, 900, 900); g.globalAlpha = 1; }
+    var d = Math.round(wrap(ang)); degEl.textContent = String(d).padStart(3, '0') + '°';
+    mark.style.left = (wrap(ang) / 360 * 100).toFixed(2) + '%';
+  }
+  function frame(now) {
+    raf = 0; var dt = Math.min(.05, (now - last) / 1000); last = now; var busy = false;
+    if (anim) {
+      var k = Math.min(1, (now - anim.t0) / anim.dur), e = 1 - Math.pow(1 - k, 3);
+      ang = anim.from + (anim.to - anim.from) * e; if (k >= 1) anim = null; busy = true;
+    } else if (!drag) {
+      if (Math.abs(vel) > 2) { ang += vel * dt; vel *= Math.exp(-dt * 3.2); busy = true; }
+      else if (!RM && active() && now > idleUntil && litT < .5) { ang += 14 * dt; busy = true; }
+    } else busy = true;
+    if (Math.abs(litT - lit) > .002) { lit += (litT - lit) * (1 - Math.exp(-dt * 7)); busy = true; } else lit = litT;
+    draw();
+    if (busy || active()) raf = requestAnimationFrame(frame);
+  }
+  function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  function hold(ms) { idleUntil = performance.now() + ms; }
+  function clearKw() { kws.forEach(function (x) { x.classList.remove('on'); }); }   // 직접 돌리거나 불을 만지면 키워드 선택은 풀린다
+  function setLit(on) { if (on && !anim) { var w = wrap(ang); if (Math.min(w, 360 - w) > .5) goTo(0, 900); } litT = on ? 1 : 0; lightBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); lightBtn.textContent = on ? '불 끄기' : '불 켜기'; kick(); }
+  function goTo(deg, dur) {
+    var from = ang, to = deg; while (to - from > 180) to -= 360; while (to - from < -180) to += 360;
+    vel = 0; anim = { from: from, to: to, t0: performance.now(), dur: RM ? 0 : (dur || 1000) }; hold(7000); kick();
+  }
+  // 끌기: 옆으로 움직일 때만 잡고, 위아래면 장 넘김에 맡긴다
+  box.addEventListener('pointerdown', function (e) {
+    if (e.button || e.target.closest('button')) return;
+    if (e.pointerType === 'mouse') e.preventDefault();
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a0: ang, lock: null, lx: e.clientX, lt: e.timeStamp, v: 0 }; anim = null; vel = 0;
+  });
+  addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.lock && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+      drag.lock = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      if (drag.lock === 'y') { drag = null; return; }
+      box.classList.add('drag', 'used'); try { box.setPointerCapture(e.pointerId); } catch (_) {}
+      if (litT) setLit(false); clearKw();
+    }
+    if (drag.lock !== 'x') return;
+    var per = 360 / Math.max(420, box.clientWidth * 1.1);           // 화면 폭 정도 끌면 한 바퀴
+    var dtm = e.timeStamp - drag.lt; if (dtm > 0) { drag.v = .6 * drag.v + .4 * ((e.clientX - drag.lx) * per / (dtm / 1000)); drag.lx = e.clientX; drag.lt = e.timeStamp; }
+    ang = drag.a0 + dx * per; hold(4000); kick();
+  });
+  function release(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag; drag = null; box.classList.remove('drag');
+    if (d.lock === 'x') { vel = Math.max(-720, Math.min(720, d.v)); hold(4000); }
+    kick();
+  }
+  addEventListener('pointerup', release); addEventListener('pointercancel', release);
+  box.addEventListener('wheel', function (e) {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault(); anim = null; vel = 0; ang -= e.deltaX * .35; if (litT) setLit(false); clearKw(); box.classList.add('used'); hold(4000); kick();
+  }, { passive: false });
+  box.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); if (litT) setLit(false); clearKw(); goTo(Math.round(ang / 15) * 15 + 15, 400); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); if (litT) setLit(false); clearKw(); goTo(Math.round(ang / 15) * 15 - 15, 400); }
+  });
+  lightBtn.addEventListener('click', function () { clearKw(); setLit(litT < .5); hold(5000); });   // 켜면 정면으로 돌아와 불이 들어온다
+  kws.forEach(function (b) {
+    b.addEventListener('click', function () {
+      kws.forEach(function (x) { x.classList.toggle('on', x === b); });
+      goTo(+b.dataset.deg, 1100); setLit(b.dataset.lit === '1');
+    });
+  });
+  function sync() { if (near()) load(); kick(); }
+  if (window.IntersectionObserver) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; sync(); }, { threshold: .3 }).observe(box);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-page', 'class'] });
+  document.addEventListener('visibilitychange', function () { last = performance.now(); kick(); });
+  // 첫 장면: 제품 사진과 같은 3/4 모습(0°)
+  ang = 0; sync(); draw();
+})();
+</script>
+
+<script>
+// 5장 DESIGN SYSTEM & CMF: 두 장을 옆으로 넘긴다. 지금 장일 때 위 선이 9초 동안 차오르면 다음 장으로.
+// 목록·화살표 버튼·좌우 화살표 키·가로 휠(트랙패드)·끌기로도 넘긴다. 손으로 넘기면 선은 처음부터 다시 찬다
+(function () {
+  var box = document.querySelector('.dsx'); if (!box) return;
+  var root = document.documentElement, sec = box.closest('.pg');
+  var heads = [].slice.call(box.querySelectorAll('.dsx-h')), panes = [].slice.call(box.querySelectorAll('.dsp')),
+      tabs = [].slice.call(box.querySelectorAll('.dsx-nav button')), bars = tabs.map(function (b) { return b.querySelector('i'); });
+  var DUR = 9000, i = 0, t0 = performance.now(), raf = null, lastSwipe = 0, seen = false;
+  function active() { return root.classList.contains('deck') ? sec.classList.contains('now') : seen; }
+  function show(n) {
+    i = (n + panes.length) % panes.length; t0 = performance.now();
+    [heads, panes].forEach(function (list) { list.forEach(function (el, k) { el.classList.toggle('on', k === i); el.setAttribute('aria-hidden', k === i ? 'false' : 'true'); }); });
+    tabs.forEach(function (b, k) { b.classList.toggle('on', k === i); if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    bars.forEach(function (b, k) { if (k !== i) b.style.width = '0'; });
+  }
+  function frame(now) {
+    raf = null;
+    if (!active() || document.hidden) { t0 = now; bars[i].style.width = '0'; return; }
+    var p = (now - t0) / DUR;
+    if (p >= 1) { show(i + 1); p = 0; }
+    bars[i].style.width = (p * 100).toFixed(2) + '%';
+    raf = requestAnimationFrame(frame);
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  tabs.forEach(function (b, k) { b.addEventListener('click', function () { show(k); kick(); }); });
+  [].forEach.call(box.querySelectorAll('[data-step]'), function (b) { b.addEventListener('click', function () { show(i + +b.dataset.step); kick(); }); });
+  function step(d) { var now = performance.now(); if (now - lastSwipe < 600) return; lastSwipe = now; show(i + d); kick(); }
+  box.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') { e.preventDefault(); step(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); } });
+  box.addEventListener('wheel', function (e) { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 12) { e.preventDefault(); step(e.deltaX > 0 ? 1 : -1); } }, { passive: false });
+  var x0 = null;
+  box.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse' || e.button === 0) x0 = e.clientX; });
+  addEventListener('pointerup', function (e) { if (x0 === null) return; var dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); });
+  if (window.IntersectionObserver) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; kick(); }, { threshold: .3 }).observe(box);
+  new MutationObserver(function () { t0 = performance.now(); kick(); }).observe(root, { attributes: true, attributeFilter: ['data-page', 'class'] });
+  document.addEventListener('visibilitychange', kick);
+  show(0); kick();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+/* tokens.css — 디자인 시스템의 유일한 원본. 값은 여기서만 바꾼다. */
+@import url("https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable.css");
+
+:root {
+  /* 원색 (primitives) — 컴포넌트에서 직접 쓰지 않는다 */
+  --p-paper: #F3F1EE;
+  --p-photo: #E4E4E4;
+  --p-ink: #0B0B0B;
+  --p-ink-inset: #1A1A1A;
+  --p-red: #A91717;
+  --p-amber: #FFBE3D;
+  --p-white: #FFFFFF;
+  --p-gray-on-paper: #5C5C5C;
+  --p-gray-on-ink: #9A9A9A;
+  /* v3 다크: 검은 무채색 단계 + 포인트 빨강 (검정 위 5.0:1) */
+  --p-ink-900: #141414;
+  --p-ink-800: #1F1F1F;
+  --p-ink-700: #2E2E2E;
+  --p-gray-500: #8A8A8A;
+  --p-gray-300: #C4C4C4;
+  --p-red-point: #E8443A;
+
+  /* 글꼴 */
+  --font: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+
+  /* 글자 크기: 이 6단계 외에는 쓰지 않는다. 40은 로고타입 전용 */
+  --t-12: 12px;
+  --t-14: 14px;
+  --t-16: 16px;
+  --t-20: 20px;
+  --t-28: 28px;
+  --t-40: 40px;
+  --t-data: 28px; /* 측정값 최대 크기 */
+  --w-regular: 400;
+  --w-bold: 700;
+  --lh-text: 1.6;
+  --lh-tight: 1.2;
+
+  /* 간격 */
+  --s-1: 8px;
+  --s-2: 16px;
+  --s-3: 24px;
+  --s-4: 32px;
+  --s-6: 48px;
+  --s-8: 64px;
+  --s-12: 96px;
+
+  /* 모양 */
+  --radius: 0;
+  --line-w: 1px;
+  --roof-angle: 23deg;
+
+  /* 움직임 */
+  --d-tap: 90ms;
+  --d-state: 120ms;
+  --d-open: 160ms;
+  --d-panel: 240ms;
+  --d-scene: 500ms; /* 구역이 바뀔 때만 */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 의미 토큰 — 기본은 paper 테마 */
+  --bg: var(--p-paper);
+  --bg-inset: var(--p-photo);
+  --text: var(--p-ink);
+  --text-muted: var(--p-gray-on-paper);
+  --line: var(--p-ink);
+  --line-soft: #CFCCC7;
+  --signal: var(--p-red);
+  --on-signal: var(--p-white);
+  --light: var(--p-amber);
+  --on-light: var(--p-ink);
+  --focus: var(--p-ink);
+}
+
+[data-theme="ink"] {
+  --bg: var(--p-ink);
+  --bg-inset: var(--p-ink-inset);
+  --text: var(--p-paper);
+  --text-muted: var(--p-gray-on-ink);
+  --line: var(--p-paper);
+  --line-soft: #333333;
+  /* ink 테마에서는 빨강을 쓰지 않는다 (대비 2.64). 신호색은 호박색. */
+  --signal: var(--p-amber);
+  --on-signal: var(--p-ink);
+  --light: var(--p-amber);
+  --on-light: var(--p-ink);
+  --focus: var(--p-amber);
+}
+
+/* mono 테마: 종이색 바탕에 빨강 한 색만. 소개 페이지용. 위계는 크기와 위치로 만든다 */
+[data-theme="mono"] {
+  --bg: var(--p-paper);
+  --bg-inset: var(--p-photo);
+  --text: var(--p-red);
+  --text-muted: var(--p-red);
+  --line: var(--p-red);
+  --line-soft: var(--p-red);
+  --signal: var(--p-red);
+  --on-signal: var(--p-paper);
+  --light: var(--p-red);
+  --on-light: var(--p-paper);
+  --focus: var(--p-red);
+}
+
+/* dark 테마 (v3): 검은 무채색 바탕, 빨강은 "지금"을 가리킬 때만 (--point). 소개 페이지용 */
+[data-theme="dark"] {
+  --bg: var(--p-ink);
+  --surface: var(--p-ink-900);
+  --bg-inset: var(--p-ink-800);
+  --text: var(--p-paper);
+  --text-sub: var(--p-gray-300);
+  --text-muted: var(--p-gray-500);
+  --line: var(--p-ink-700);
+  --line-soft: var(--p-ink-700);
+  --point: var(--p-red-point);
+  --signal: var(--p-red-point);
+  --on-signal: var(--p-ink);
+  --light: var(--p-red-point);
+  --on-light: var(--p-ink);
+  --focus: var(--p-red-point);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --d-tap: 0ms;
+    --d-state: 0ms;
+    --d-open: 0ms;
+    --d-panel: 0ms;
+    --d-scene: 0ms;
+  }
+}
+
+/* 기본 */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--w-regular) var(--t-14)/var(--lh-text) var(--font);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

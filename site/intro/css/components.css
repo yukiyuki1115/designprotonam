@@ -1,0 +1,43 @@
+/* components.css — 소개 페이지와 앱이 같이 쓰는 컴포넌트. tokens.css 다음에 불러온다. */
+.btn { appearance: none; font: var(--w-bold) var(--t-14)/1 var(--font); min-height: 44px; min-width: 88px; padding: 0 var(--s-3); border: var(--line-w) solid var(--line); border-radius: var(--radius); cursor: pointer; background: var(--signal); color: var(--on-signal); border-color: var(--signal); transition: transform var(--d-tap) var(--ease), background var(--d-state) var(--ease); }
+.btn.ghost { background: transparent; color: var(--text); border-color: var(--line); }
+.btn:hover, .btn.is-hover { background: var(--text); color: var(--bg); border-color: var(--text); }
+.btn:active, .btn.is-pressed { transform: translateY(2px); background: var(--text); color: var(--bg); border-color: var(--text); }
+.btn.is-focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+.btn:disabled { background: var(--bg-inset); color: var(--text-muted); border-color: var(--line-soft); cursor: not-allowed; transform: none; }
+
+.chip-conn { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 var(--s-1); border: var(--line-w) solid var(--line); font-size: var(--t-12); }
+.chip-conn i { width: 8px; height: 8px; background: var(--text); display: block; }
+.chip-conn.stale i { background: transparent; border: var(--line-w) solid var(--text); }
+.chip-conn.lost { color: var(--signal); border-color: var(--signal); }
+.chip-conn.lost i { background: var(--signal); }
+.chip-conn.demo { border-style: dashed; }
+.chip-conn.demo i { background: transparent; border: var(--line-w) dashed var(--text); }
+
+.phase { display: grid; grid-template-columns: repeat(4, 1fr); border: var(--line-w) solid var(--line); width: 100%; max-width: 420px; }
+.phase span { padding: 10px 0; text-align: center; font-size: var(--t-12); color: var(--text-muted); transition: background var(--d-state) var(--ease); }
+.phase span + span { border-left: var(--line-w) solid var(--line); }
+.phase span.on { background: var(--text); color: var(--bg); }
+
+.spec { width: 100%; max-width: 360px; }
+.spec div { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-bottom: var(--line-w) solid var(--line-soft); }
+.spec dt { font-size: var(--t-12); color: var(--text-muted); }
+.spec dd { margin: 0; font-size: var(--t-14); }
+dl.spec { margin: 0; }
+
+.data { display: flex; align-items: baseline; gap: 8px; line-height: 1; }
+.data b { font-size: var(--t-data); font-weight: var(--w-regular); }
+.data span { font-size: var(--t-14); color: var(--text-muted); }
+
+.panel { border: var(--line-w) solid var(--line-soft); background: var(--bg); color: var(--text); padding: var(--s-4); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-4); }
+.panel .left { display: flex; flex-direction: column; gap: var(--s-3); }
+.panel .top { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); }
+.panel svg { width: 100%; height: auto; display: block; background: var(--bg-inset); }
+.ctl { display: grid; grid-template-columns: 64px 1fr 40px; align-items: center; gap: var(--s-1); font-size: var(--t-12); }
+.ctl output { text-align: right; }
+input[type=range] { width: 100%; height: 44px; accent-color: var(--signal); background: transparent; }
+
+@media (max-width: 860px) {
+  .panel { grid-template-columns: 1fr; padding: var(--s-2); }
+  .data b { font-size: var(--t-data); }
+}
